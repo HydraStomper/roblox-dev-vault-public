@@ -1,0 +1,29 @@
+# Heavy or rebuildable: Blender/FBX/mesh exports and full-size renders. Rebuild from the scripts in 06 Attachments/scripts.
+*.png
+*.rgba
+*.fbx
+*.glb
+*.obj
+*.dae
+*.blend
+*.blend1
+*.zip
+06 Attachments/**/*.json
+# Local app state; the Obsidian REST API plugin stores a key in .obsidian/plugins/*/data.json
+.obsidian/
+.DS_Store
+*.bak
+
+# Keep the small Alexandria source files that are needed to continue the project (a few MB in total)
+!06 Attachments/alexandria/*.blend
+!06 Attachments/alexandria/*.fbx
+
+# Third-party packs in KAMELVAUL/ keep their own terms (see KAMELVAUL/THIRD_PARTY_NOTICE.md).
+# The five GitHub repos are linked, not copied: clone them here locally.
+KAMELVAUL/Roman and Brain Starter Repos/
+# LihFolk's packs are not redistributed here: get them from LihFolk and keep them local.
+KAMELVAUL/Kamel Vault V2/
+KAMELVAUL/KAMEL Asset Pack/
+
+# Search index cache (rebuilt by _tools/vsearch.py)
+_tools/.cache/

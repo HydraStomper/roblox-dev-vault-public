@@ -1,0 +1,71 @@
+<!doctype html><html><body>
+<pre id="out"></pre>
+<script>
+// build.js fills these. PIECES: { piece: dataURL }, ITEMS: { id: [piece, centreColour, edgeColour, badge] }
+const PIECES = /*PIECES*/{};
+const ITEMS = /*ITEMS*/{};
+const NAVY = [13, 22, 54];
+const S = 512;
+
+// leftover magenta from the sheet (edge pixels inside painted gaps) becomes the outline navy
+function clean(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 20 && d[i] > 150 && d[i + 2] > 150 && d[i + 1] < 110) { d[i] = NAVY[0]; d[i + 1] = NAVY[1]; d[i + 2] = NAVY[2]; }
+  }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+
+function store(icon, c0, c1, badge) {
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  // background: radial glow from the centre, light to the item's colour
+  const bg = g.createRadialGradient(S / 2, S / 2 - 20, 20, S / 2, S / 2, S * 0.72);
+  bg.addColorStop(0, c0); bg.addColorStop(1, c1);
+  g.fillStyle = bg; g.fillRect(0, 0, S, S);
+  // soft sunburst rays, like the game's reward pops
+  g.save(); g.translate(S / 2, S / 2 - 20); g.fillStyle = 'rgba(255,255,255,0.13)';
+  for (let k = 0; k < 16; k++) {
+    const a = k * Math.PI / 8;
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, S, a, a + Math.PI / 16); g.closePath(); g.fill();
+  }
+  g.restore();
+  // the icon: fits a box, a little higher when a badge sits under it; soft shadow under it
+  const box = badge ? 340 : 400, cy = badge ? S / 2 - 34 : S / 2;
+  const k = Math.min(box / icon.width, box / icon.height), w = icon.width * k, h = icon.height * k;
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 22; g.shadowOffsetY = 10;
+  g.drawImage(icon, S / 2 - w / 2, cy - h / 2, w, h); g.restore();
+  if (badge) {
+    // chunky badge text inside the circle Roblox crops pass pictures to
+    g.font = '900 ' + (badge.length > 2 ? 118 : 132) + 'px "Arial Black", Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const ty = S - 98;
+    g.lineWidth = 26; g.strokeStyle = 'rgb(13,22,54)'; g.strokeText(badge, S / 2, ty);
+    const tg = g.createLinearGradient(0, ty - 55, 0, ty + 55);
+    tg.addColorStop(0, '#FFFFFF'); tg.addColorStop(0.55, '#FFF27A'); tg.addColorStop(1, '#FFB800');
+    g.fillStyle = tg; g.fillText(badge, S / 2, ty);
+  }
+  return c;
+}
+
+const imgs = {};
+for (const p in PIECES) { const im = document.createElement('img'); im.src = PIECES[p]; document.body.appendChild(im); imgs[p] = im; }
+window.addEventListener('load', () => {
+  const out = {};
+  try {
+    const cleaned = {};
+    for (const p in imgs) cleaned[p] = clean(imgs[p]);
+    for (const id in ITEMS) {
+      const [p, c0, c1, badge] = ITEMS[id];
+      out['icons/' + id] = cleaned[p].toDataURL('image/png');
+      out['store/' + id] = store(cleaned[p], c0, c1, badge).toDataURL('image/png');
+    }
+    for (const p in imgs) imgs[p].remove();
+    document.getElementById('out').textContent = JSON.stringify(out);
+  } catch (e) { document.getElementById('out').textContent = JSON.stringify({ error: String(e) }); }
+});
+</script>
+</body></html>

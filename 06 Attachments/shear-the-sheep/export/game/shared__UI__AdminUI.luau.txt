@@ -1,0 +1,108 @@
+--!strict
+-- AdminUI: the owner's panel. It is built here from pieces of the game's own windows, and only on the accounts in Config.Admins, so nobody else even has it.
+-- The crown button sits beside Settings, big enough for a phone. The server checks every press (AdminServer).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Kit = require(script.Parent.Kit)
+
+local AdminUI = {}
+
+local player = Players.LocalPlayer
+local W, H = 1320, 900 -- the window's size on the 1920x1080 canvas
+local COLS = 3
+local BTN_W, BTN_H, GAP = 420, 100, 10
+local TOP = 214
+
+-- label, action, amount, colour
+local RUN = {
+	{ "+1,000 Coins", "coins", 1000, "green" }, { "+100,000 Coins", "coins", 100000, "green" }, { "+1,000 Gems", "gems", 1000, "purple" },
+	{ "Open Next Gate", "gate", 0, "orange" }, { "Last Field", "field", -1, "cyan" }, { "Next Field", "field", 1, "cyan" },
+	{ "Shear This Field", "clear", 0, "orange" }, { "Best Gear", "gear", 0, "green" }, { "Fast Walk", "speed", 0, "cyan" },
+	{ "Mega 10 Tufts Left", "mega", 0, "orange" }, { "Finish Run", "finish", 0, "red" }, { "Next Class", "class", 0, "magenta" },
+	{ "All Cosmetics", "cosmetics", 0, "magenta" }, { "All Passes", "passes", 0, "magenta" }, { "Replay Tutorial", "tutorial", 0, "cyan" },
+	{ "Reset Rewards", "rewards", 0, "cyan" }, { "Kick Player", "kick", 0, "red" },
+}
+local LOBBY = {
+	{ "+1,000 Gems", "gems", 1000, "purple" }, { "+10,000 Gems", "gems", 10000, "purple" }, { "Next Class", "class", 0, "magenta" },
+	{ "All Cosmetics", "cosmetics", 0, "magenta" }, { "All Passes", "passes", 0, "magenta" }, { "Replay Tutorial", "tutorial", 0, "cyan" },
+	{ "Reset Rewards", "rewards", 0, "cyan" }, { "Kick Player", "kick", 0, "red" },
+}
+
+local function button(parent: Instance, template: Instance, name: string, x: number, y: number, w: number, h: number, text: string, pal: string, fn: (() -> ())?): any
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = 1
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.fromScale((x + w / 2) / W, (y + h / 2) / H)
+	b.Size = UDim2.fromScale(w / W, h / H)
+	for _, c in template:GetChildren() do c:Clone().Parent = b end
+	local s = Instance.new("UIScale")
+	s.Name = "Press"
+	s.Parent = b
+	b.Parent = parent
+	Kit.Restyle(b, pal, text)
+	if fn then Kit.Press(b, fn) end
+	return b
+end
+
+function AdminUI.Start(place: string, hud: any)
+	if Config.Admins[player.UserId] ~= true then return end
+	-- the panel is the Shop's window with its contents taken out, so it matches every other window
+	local gui = Kit.Gui("RobuxStore"):Clone()
+	gui.Name = "AdminPanel"
+	gui.Enabled = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local win = (gui :: any).Canvas.Window
+	for _, c in win:GetChildren() do
+		if c.Name ~= "Body" and c.Name ~= "TitleBar" and not c:IsA("UIScale") then c:Destroy() end
+	end
+	Kit.Set(win.TitleBar.TitleLabel, "Admin")
+	Kit.Closer("AdminPanel")
+	local template = Kit.Canvas("Notifications"):WaitForChild("Template")
+
+	-- who the buttons act on: you, unless you step to someone else
+	local target = player
+	local nameBox: any
+	local function showTarget()
+		Kit.Set(nameBox.Label, target.Name)
+	end
+	local function step(by: number)
+		local list = Players:GetPlayers()
+		local i = table.find(list, target) or 1
+		target = list[(i - 1 + by) % #list + 1]
+		showTarget()
+	end
+	button(win, template, "PrevButton", 16, 112, 120, 90, "<", "gray", function() step(-1) end)
+	nameBox = button(win, template, "PlayerName", 146, 112, 1028, 90, player.Name, "gray")
+	button(win, template, "NextButton", 1184, 112, 120, 90, ">", "gray", function() step(1) end)
+	Players.PlayerRemoving:Connect(function(p)
+		if p == target then
+			target = player
+			showTarget()
+		end
+	end)
+
+	for i, row in if place == "run" then RUN else LOBBY do
+		local col, line = (i - 1) % COLS, (i - 1) // COLS
+		local x, y = 20 + col * (BTN_W + GAP), TOP + line * (BTN_H + GAP)
+		button(win, template, "Action" .. i, x, y, BTN_W, BTN_H, row[1], row[4], function()
+			Remotes.Get("Admin"):FireServer(row[2], target.UserId, row[3])
+		end)
+	end
+
+	-- the crown, left of Settings
+	local open = hud:WaitForChild("SettingsButton"):Clone()
+	open.Name = "AdminButton"
+	open.Position = open.Position - UDim2.fromScale(112 / 1920, 0)
+	open.Parent = hud
+	Kit.Restyle(open, "orange", "", "Crown")
+	Kit.Press(open, function() Kit.Toggle("AdminPanel") end)
+end
+
+return AdminUI

@@ -1,0 +1,221 @@
+-- sts_lib.luau: Shear the Sheep build library for execute_luau (Edit DataModel).
+-- Paste once per Studio session: it lives in _G.STS and survives between calls.
+-- Needs the Blender export server on 127.0.0.1:8765 (sts_export.py serve()).
+-- Every asset id is posted back to ids.json the moment it exists, so nothing can be uploaded twice.
+local HS = game:GetService("HttpService")
+local AS = game:GetService("AssetService")
+local S = _G.STS or {}
+_G.STS = S
+S.BASE = "http://127.0.0.1:8765/"
+S.GROUP = 1009901356
+
+function S.get(p) return HS:GetAsync(S.BASE .. p, true) end
+function S.json(p) return HS:JSONDecode(S.get(p)) end
+function S.post(t) return HS:PostAsync(S.BASE .. "ids", HS:JSONEncode(t), Enum.HttpContentType.ApplicationJson) end
+function S.opts(name)
+	return { Name = string.sub(name, 1, 50), Description = "Shear the Sheep", CreatorId = S.GROUP, CreatorType = Enum.AssetCreatorType.Group }
+end
+
+function S.buildMesh(m)
+	local em = AS:CreateEditableMesh()
+	local V, N, U, C = {}, {}, {}, {}
+	local v, n = m.v, m.n
+	for i = 1, #v, 3 do V[#V + 1] = em:AddVertex(Vector3.new(v[i], v[i + 1], v[i + 2])) end
+	for i = 1, #n, 3 do
+		local d = Vector3.new(n[i], n[i + 1], n[i + 2])
+		if d.Magnitude < 0.001 then d = Vector3.yAxis end
+		N[#N + 1] = em:AddNormal(d.Unit)
+	end
+	if m.u then
+		local u = m.u
+		for i = 1, #u, 2 do U[#U + 1] = em:AddUV(Vector2.new(u[i], u[i + 1])) end
+	end
+	if m.c then
+		local c = m.c
+		for i = 1, #c, 3 do C[#C + 1] = em:AddColor(Color3.fromRGB(c[i], c[i + 1], c[i + 2]), 1) end
+	end
+	local st = 2 + (m.u and 1 or 0) + (m.c and 1 or 0)
+	local f = m.f
+	local skipped = 0
+	for i = 1, #f, st * 3 do
+		local a, b, c = f[i], f[i + st], f[i + 2 * st]
+		if a ~= b and b ~= c and a ~= c then
+			local id = em:AddTriangle(V[a + 1], V[b + 1], V[c + 1])
+			em:SetFaceNormals(id, { N[f[i + 1] + 1], N[f[i + st + 1] + 1], N[f[i + 2 * st + 1] + 1] })
+			local k = 2
+			if m.u then
+				em:SetFaceUVs(id, { U[f[i + k] + 1], U[f[i + st + k] + 1], U[f[i + 2 * st + k] + 1] })
+				k = 3
+			end
+			if m.c then
+				em:SetFaceColors(id, { C[f[i + k] + 1], C[f[i + st + k] + 1], C[f[i + 2 * st + k] + 1] })
+			end
+		else
+			skipped += 1
+		end
+	end
+	return em, skipped
+end
+
+function S.uploadMesh(hash)
+	local m = S.json("meshes/" .. hash .. ".json")
+	local em = S.buildMesh(m)
+	local res, id = AS:CreateAssetAsync(em, Enum.AssetType.Mesh, S.opts(m.name or hash))
+	em:Destroy()
+	if res ~= Enum.CreateAssetResult.Success then error("mesh " .. hash .. ": " .. tostring(res)) end
+	S.post({ [hash] = id })
+	return id
+end
+
+function S.uploadTex(name, info)
+	local raw = S.get("tex/" .. name .. ".rgba")
+	local size = Vector2.new(info.w, info.h)
+	local img = AS:CreateEditableImage({ Size = size })
+	img:WritePixelsBuffer(Vector2.zero, size, buffer.fromstring(raw))
+	local res, id = AS:CreateAssetAsync(img, Enum.AssetType.Image, S.opts("STS_" .. name))
+	img:Destroy()
+	if res ~= Enum.CreateAssetResult.Success then error("tex " .. name .. ": " .. tostring(res)) end
+	S.post({ [name .. ":" .. info.hash] = id })
+	return id
+end
+
+-- Background upload: one at a time, yielding between items. Read S.prog for progress.
+function S.start(limit)
+	if S.running then return "already running" end
+	S.running = true
+	S.prog = { done = 0, fails = 0, last = "" }
+	task.spawn(function()
+		local todo = S.json("todo.json")
+		local ids = S.json("ids.json")
+		local idx = S.json("tex_index.json")
+		local fails = 0
+		local items = {}
+		for _, t in todo.textures do
+			if not ids[t .. ":" .. idx[t].hash] then table.insert(items, { "t", t }) end
+		end
+		for _, h in todo.meshes do
+			if not ids[h] then table.insert(items, { "m", h }) end
+		end
+		S.prog.total = #items
+		for i, it in items do
+			if limit and i > limit then break end
+			local ok, e = pcall(function()
+				if it[1] == "m" then S.uploadMesh(it[2]) else S.uploadTex(it[2], idx[it[2]]) end
+			end)
+			if ok then
+				S.prog.done += 1
+				fails = 0
+			else
+				S.prog.fails += 1
+				S.prog.last = tostring(e)
+				fails += 1
+				if fails >= 4 then break end
+				task.wait(3)
+			end
+			task.wait(0.15)
+		end
+		S.running = false
+	end)
+	return "started"
+end
+
+-- ---- assembling models
+function S.meshPart(hash, ids)
+	local lib = game.ServerStorage:FindFirstChild("MeshLibrary")
+	if not lib then
+		lib = Instance.new("Folder")
+		lib.Name = "MeshLibrary"
+		lib.Parent = game.ServerStorage
+	end
+	local p = lib:FindFirstChild(hash)
+	if p then return p end
+	local id = ids[hash]
+	if not id then error("no id for mesh " .. hash) end
+	p = AS:CreateMeshPartAsync(Content.fromAssetId(id), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic })
+	p.Name = hash
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Color = Color3.new(1, 1, 1)
+	p.Material = Enum.Material.SmoothPlastic
+	p:SetAttribute("AssetId", id)
+	p.Parent = lib
+	return p
+end
+
+function S.texId(name, ids, idx)
+	local id = ids[name .. ":" .. idx[name].hash]
+	return id and ("rbxassetid://" .. id) or nil
+end
+
+function S.cf(p)
+	local r = p.rot
+	if r then
+		return CFrame.new(p.pos[1], p.pos[2], p.pos[3], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
+	end
+	return CFrame.new(p.pos[1], p.pos[2], p.pos[3])
+end
+
+-- Sheep and everything else face -Z (Roblox forward) at an identity pivot. Blender's front (-Y) lands on +Z, so turn it.
+S.TURN = CFrame.Angles(0, math.pi, 0)
+
+function S.place(rec, ids, idx, parent, base, tint)
+	local src = S.meshPart(rec.mesh, ids)
+	local p = src:Clone()
+	p.Name = rec.name
+	p.Size = Vector3.new(rec.size[1], rec.size[2], rec.size[3])
+	p.CFrame = base * S.cf(rec)
+	if rec.tex then
+		local t = S.texId(rec.tex, ids, idx)
+		if tint then
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = t
+			sa.Color = tint
+			sa.Parent = p
+		else
+			p.TextureID = t
+		end
+	end
+	p.Parent = parent
+	return p
+end
+
+function S.model(name, parent, ids, idx, tint)
+	local m = S.json("assets/" .. name .. ".json")
+	local md = Instance.new("Model")
+	md.Name = name
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(0.5, 0.5, 0.5)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanTouch = false
+	root.CanQuery = false
+	root.CFrame = S.TURN
+	root.Parent = md
+	md.PrimaryPart = root
+	for _, rec in m.parts do S.place(rec, ids, idx, md, CFrame.identity, tint) end
+	for k, v in pairs(m.marks or {}) do
+		local at = Instance.new("Attachment")
+		at.Name = k
+		at.Parent = root -- parent first: WorldPosition means nothing on an attachment with no parent
+		at.WorldPosition = Vector3.new(v[1], v[2], v[3])
+	end
+	md:SetAttribute("Tris", m.tris)
+	md.Parent = parent
+	return md, m
+end
+
+function S.folder(parent, name)
+	local f = parent:FindFirstChild(name)
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = parent
+	end
+	return f
+end
+
+return "STS library ready"

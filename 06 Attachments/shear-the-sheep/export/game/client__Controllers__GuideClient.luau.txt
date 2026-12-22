@@ -1,0 +1,308 @@
+--!strict
+-- GuideClient: the one next goal of the run. Every moment the game has exactly one thing to say: it shows on the goal pill, and the dots and
+-- the pin lead to it. For a new player the first goals are the tutorial, so the tutorial can never disagree with the game (Onboarding and Tutorials).
+-- Tutorial: shear a sheep, the wool fills your basket, sell at the press, buy the first tool in the Barn, unlock the next field.
+-- Everything else on the HUD stays hidden until then. A player who began it once can skip it. Goal positions come from RunState, because a phone
+-- streams far models out of memory.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Store = require(Shared:WaitForChild("Store"))
+local IconMap = require(Shared:WaitForChild("IconMap"))
+local UI = Shared:WaitForChild("UI")
+local Kit = require(UI:WaitForChild("Kit"))
+local GuideLine = require(UI:WaitForChild("GuideLine"))
+local FlockClient = require(script.Parent.FlockClient)
+local BarnClient = require(script.Parent.BarnClient)
+
+local Guide = {}
+
+local player = Players.LocalPlayer
+local state: Instance
+local pinged: number? = nil
+local pingUntil = 0
+local nudgeText: string? = nil
+local nudgeUntil = 0
+local hud: any
+local hand: ImageLabel
+local handTarget: any = nil     -- a GuiObject, or a Vector3 in the world
+local learning = false          -- this player is in the tutorial
+local shownText = ""
+local TUTORIAL_HIDES = { "ShopButton", "IndexButton", "GemBox" }
+
+local function mark(name: string): Vector3?
+	return state:GetAttribute(name) :: Vector3?
+end
+
+local function nearestSheep(from: Vector3, p: number): any
+	local best, bd = nil, math.huge
+	for _, v in FlockClient.Views do
+		if v.p == p and v.wool > 0 and v.id ~= Config.MegaId then
+			local d = (v.pos - from).Magnitude
+			if d < bd then best, bd = v, d end
+		end
+	end
+	return best, bd
+end
+
+local function say(text: string, icon: string?)
+	if text ~= shownText then
+		shownText = text
+		Kit.Set(hud.GoalPill.GoalLabel, text)
+		Kit.Pop(hud.GoalPill, 1.08)
+	end
+	hud.GoalPill.Icon.Image = IconMap[icon or "Exclamation"] or ""
+end
+
+local function showHud(on: boolean)
+	for _, name in TUTORIAL_HIDES do
+		local g = hud:FindFirstChild(name)
+		if g then
+			g.Visible = on
+			if on then Kit.Pop(g, 1.2) end
+		end
+	end
+end
+
+local function finishTutorial(skipped: boolean)
+	learning = false
+	showHud(true)
+	hud.SkipButton.Visible = false
+	Remotes.Get("TutorialDone"):FireServer(skipped)
+	handTarget = nil
+	GuideLine.Set(nil)
+end
+
+-- walk to the nearest sheep and shear it, the hand showing where
+local function shearStep(r: BasePart, p: number, text: string)
+	local v, d = nearestSheep(r.Position, p)
+	if not v then return end
+	local reach = (player:GetAttribute("Reach") or Config.Shear.range) :: number
+	if d < reach + 3 then
+		say(text, "SteelShears")
+		handTarget = v.pos + Vector3.new(0, Config.Sheep[v.t].scale * 2.2, 0)
+		GuideLine.Set(nil)
+	else
+		say("Walk to the sheep", "Player")
+		handTarget = nil
+		GuideLine.Set(v.pos, 4 + Config.Sheep[v.t].scale * 4)
+	end
+end
+
+-- ---- the tutorial, worked out fresh each time from what the player has, so a step done early just moves it on
+local function tutorial(r: BasePart)
+	local run = Store.Run
+	if not run.tool then return end
+	if state:GetAttribute("Open2") == true then
+		say("Great job! Keep going!", "Star")
+		finishTutorial(false)
+		return
+	end
+	local coins = (player:GetAttribute("Coins") or 0) :: number
+	local carry = (player:GetAttribute("Carry") or 0) :: number
+	local viewing = BarnClient.Viewing()
+	if viewing then
+		GuideLine.Set(nil)
+		local card = (Kit.Canvas("BarnCard") :: any).Window
+		if viewing.id == "SteelShears" and (Config.ToolIndex[run.tool] or 1) < 2 then
+			say("Buy them!", "Coin")
+			handTarget = card.BuyButton
+		else
+			say("Go back", "Exclamation")
+			handTarget = card.BackButton
+		end
+		return
+	end
+	if (Config.ToolIndex[run.tool] or 1) > 1 then
+		-- last step: the gate
+		local price = Config.Pastures[1].gate
+		if coins >= price then
+			say("Unlock the next field!", "Unlock")
+			handTarget = nil
+			GuideLine.Set(mark("Gate1"), 18)
+		elseif carry > 0 and coins + carry >= price then
+			say("Sell your wool", "Coin")
+			handTarget = nil
+			GuideLine.Set(mark("Press1"), 12)
+		else
+			shearStep(r, 1, "Shear for the next field: " .. coins + carry .. "/" .. price)
+		end
+		return
+	end
+	local steel = Config.Tools[2]
+	if coins >= steel.cost then
+		local at = mark("Steel")
+		handTarget = nil
+		local barn = state:GetAttribute("BarnAt1") :: CFrame?
+		local inside = barn ~= nil and math.abs(barn:PointToObjectSpace(r.Position).X) < 21 and math.abs(barn:PointToObjectSpace(r.Position).Z) < 16
+		if at and inside then
+			say("View the Steel Shears", "SteelShears")
+			GuideLine.Set(at, 4)
+		else
+			say("Go to the Barn", "Upgrade")
+			GuideLine.Set(mark("Barn1"), 10)
+		end
+		return
+	end
+	if carry >= steel.cost - coins then
+		say("Sell your wool", "Coin")
+		handTarget = nil
+		GuideLine.Set(mark("Press1"), 12)
+		return
+	end
+	shearStep(r, 1, if carry > 0 then "Keep shearing! " .. carry .. "/" .. steel.cost - coins else "Hold on the sheep to shear")
+end
+
+-- ---- after the tutorial: the one goal
+local function nextBuy(): any
+	local run = Store.Run
+	local coins = (player:GetAttribute("Coins") or 0) :: number
+	local t = Config.Tools[(Config.ToolIndex[run.tool or "RustyScissors"] or 1) + 1]
+	if t and coins >= t.cost then return t end
+	local c = Config.Carriers[(Config.CarrierIndex[run.carrier or "Hands"] or 1) + 1]
+	if c and coins >= c.cost then return c end
+	return nil
+end
+
+local function goal(r: BasePart)
+	local p = (state:GetAttribute("Pasture") or 1) :: number
+	local carry, max = (player:GetAttribute("Carry") or 0) :: number, (player:GetAttribute("CarryMax") or 1) :: number
+	local coins = (player:GetAttribute("Coins") or 0) :: number
+	if pinged and os.clock() < pingUntil then
+		local v = FlockClient.Views[pinged]
+		GuideLine.Set(v and v.pos, v and 4 + Config.Sheep[v.t].scale * 4)
+		return
+	end
+	pinged = nil
+	if carry >= max then
+		say("Basket full! Sell at the Wool Press", "Backpack")
+		GuideLine.Set(mark("Press" .. p), 12)
+		return
+	end
+	if nudgeText and os.clock() < nudgeUntil then
+		say(nudgeText, "Upgrade")
+		GuideLine.Set(mark("Barn" .. p), 10)
+		return
+	end
+	local after = Config.Pastures[p + 1]
+	if p >= 8 or not after then
+		say("Shear the Mega Ram!", "Strength")
+		local mega = FlockClient.Views[Config.MegaId]
+		GuideLine.Set(mega and mega.pos, 70)
+		return
+	end
+	local price = Config.Pastures[p].gate
+	if coins >= price then
+		say("Unlock " .. after.name .. "!", "Unlock")
+		GuideLine.Set(mark("Gate" .. p), 18)
+		return
+	end
+	local left = (state:GetAttribute("Left" .. p) or 0) :: number
+	if left > 0 then
+		say(Kit.Num(coins) .. "/" .. Kit.Num(price) .. " coins for " .. after.name, "SheepNormal")
+		local v, d = nearestSheep(r.Position, p)
+		if v and d > 20 then GuideLine.Set(v.pos, 4 + Config.Sheep[v.t].scale * 4) else GuideLine.Set(nil) end
+	else
+		say(if carry > 0 then "Sell your wool" else "The wool is growing back", "Clock")
+		GuideLine.Set(if carry > 0 then mark("Press" .. p) else nil, 12)
+	end
+end
+
+local function think()
+	local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r then return end
+	if learning then
+		tutorial(r)
+	elseif BarnClient.Viewing() then
+		GuideLine.Set(nil)
+	else
+		handTarget = nil
+		goal(r)
+	end
+end
+
+-- ---- the pointing hand: over a button, or over a sheep
+local function drawHand()
+	local at = handTarget
+	if not at then
+		hand.Visible = false
+		return
+	end
+	local x, y
+	if typeof(at) == "Vector3" then
+		local v, on = workspace.CurrentCamera:WorldToViewportPoint(at)
+		if not on then
+			hand.Visible = false
+			return
+		end
+		x, y = v.X, v.Y
+	else
+		local g = at :: GuiObject
+		if not g.Visible or not g.Parent then
+			hand.Visible = false
+			return
+		end
+		x, y = g.AbsolutePosition.X + g.AbsoluteSize.X * 0.5, g.AbsolutePosition.Y + g.AbsoluteSize.Y * 0.6
+	end
+	hand.Visible = true
+	hand.Position = UDim2.fromOffset(x, y + math.abs(math.sin(os.clock() * 5)) * 14)
+end
+
+function Guide.Init()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TutorialHand"
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 30
+	gui.ResetOnSpawn = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+	hand = Instance.new("ImageLabel")
+	hand.Name = "Hand"
+	hand.BackgroundTransparency = 1
+	hand.AnchorPoint = Vector2.new(0.2, 0.05)
+	hand.Size = UDim2.fromScale(0.09, 0.09)
+	hand.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	hand.Image = IconMap.Cursor or ""
+	hand.Visible = false
+	hand.Parent = gui
+end
+
+function Guide.Start()
+	state = ReplicatedStorage:WaitForChild("RunState")
+	hud = Kit.Canvas("RunHUD")
+	GuideLine.Start({ workspace:WaitForChild("Farm"):WaitForChild("Ground") })
+	hud.SkipButton.Visible = false
+	Kit.Press(hud.SkipButton, function() finishTutorial(true) end)
+	Remotes.Get("SheepPing").OnClientEvent:Connect(function(id)
+		pinged = id
+		pingUntil = os.clock() + 8
+	end)
+	Remotes.Get("SellFx").OnClientEvent:Connect(function()
+		task.delay(0.3, function()
+			local item = nextBuy()
+			if item then
+				nudgeText = "You can buy " .. item.name .. " in the Barn!"
+				nudgeUntil = os.clock() + 5
+			end
+		end)
+	end)
+	-- a new player learns as they go: wait for the first profile, it says whether this is them
+	task.spawn(function()
+		while Store.Profile.tutorial == nil do task.wait(0.1) end
+		if Store.Profile.tutorial == false then
+			learning = true
+			showHud(false)
+			hud.SkipButton.Visible = player:GetAttribute("CanSkipTutorial") == true
+		end
+		while true do
+			think()
+			task.wait(0.3)
+		end
+	end)
+	RunService.RenderStepped:Connect(drawHand)
+end
+
+return Guide

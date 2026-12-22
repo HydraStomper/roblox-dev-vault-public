@@ -1,0 +1,155 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sea Road Rush map plan draft 2</title>
+<style>
+  body { margin:0; background:#111a2e; font-family: Arial, Helvetica, sans-serif; }
+  svg text { font-family: Arial, Helvetica, sans-serif; }
+</style></head>
+<body>
+<!-- Map plan draft 2 for the Alexandria driving game. 1 px = 8 studs (2 m) inside the map area.
+     Render: msedge --headless=new --screenshot=out.png --window-size=1600,1180 file:///.../alexandria_map_plan_v2.html -->
+<svg id="m" width="1600" height="1180" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const S = document.getElementById('m');
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  S.appendChild(e); return e;
+}
+const SEA = '#1d6aa5', LAND = '#dfcca4', ROAD = '#4a4a55', TRAM = '#2bb3a3', GOLD = '#ffc824', NEW = '#ff7a3d';
+
+// background and title
+el('rect', { x:0, y:0, width:1600, height:1180, fill:'#111a2e' });
+el('text', { x:28, y:44, fill:GOLD, 'font-size':30, 'font-weight':'bold' }, 'SEA ROAD RUSH - CITY MAP PLAN (draft 2)');
+el('text', { x:28, y:72, fill:'#fff', 'font-size':16 }, 'Real Alexandria order, west to east. About 12,300 x 4,000 studs (3 km x 1 km). Sea road flat out in the starter taxi: about 2 minutes.');
+
+// sea and land
+el('rect', { x:0, y:90, width:1600, height:700, fill:SEA });
+const coast = 'M0,250 L40,250 C120,250 150,318 250,323 C340,326 400,290 460,280 L640,264 C760,252 820,250 872,248 ' +
+  'L872,330 C890,345 945,345 966,330 L966,246 C1040,246 1100,240 1200,234 L1440,222 C1500,218 1530,230 1600,230 L1600,790 L0,790 Z';
+el('path', { d:coast, fill:LAND });
+el('text', { x:640, y:150, fill:'#cfe6ff', 'font-size':18, 'font-weight':'bold' }, 'MEDITERRANEAN SEA  (open water to the horizon)');
+
+// fort peninsula and causeway (already built)
+el('rect', { x:66, y:150, width:62, height:44, fill:'#c8a96a', rx:4 });
+el('rect', { x:88, y:194, width:16, height:60, fill:'#d8c08a' });
+// Montaza palace gardens (sea side, east end)
+el('path', { d:'M1440,222 C1450,180 1530,160 1580,180 L1580,228 C1530,228 1500,218 1440,222 Z', fill:'#7fb069' });
+
+// district street grids (grey), drawn under the main roads
+function grid(x0, y0, cols, rows, bw, bh, w) {
+  for (let c = 0; c <= cols; c++) el('line', { x1:x0 + c*bw, y1:y0, x2:x0 + c*bw, y2:y0 + rows*bh, stroke:'#7d7d88', 'stroke-width':w });
+  for (let r = 0; r <= rows; r++) el('line', { x1:x0, y1:y0 + r*bh, x2:x0 + cols*bw, y2:y0 + r*bh, stroke:'#7d7d88', 'stroke-width':w });
+}
+// zone fills
+function zone(x, y, w, h, color, label, sub) {
+  el('rect', { x, y, width:w, height:h, fill:color, 'fill-opacity':0.18, stroke:color, 'stroke-width':2, 'stroke-dasharray':'6 4', rx:8 });
+}
+zone(196, 352, 270, 236, '#c0392b');
+zone(508, 300, 300, 230, '#8e44ad');
+zone(980, 290, 330, 430, '#2c7be5');
+zone(1340, 250, 240, 200, '#27ae60');
+grid(210, 366, 4, 3, 62, 66, 5);        // Downtown / Raml blocks
+grid(530, 384, 4, 2, 66, 64, 5);        // Shatby / Sporting
+grid(1000, 380, 3, 2, 96, 80, 7);       // Sidi Gaber
+grid(1010, 560, 3, 2, 96, 70, 7);       // Smouha (wide avenues)
+grid(1360, 300, 3, 2, 70, 66, 5);       // San Stefano / Montaza streets
+
+// cross streets: sea road -> tram road -> canal road
+for (const [x, a, b] of [[300,335,588],[520,282,610],[680,270,624],[1000,256,700],[1150,250,700],[1300,244,700],[1430,236,620]])
+  el('line', { x1:x, y1:a, x2:x, y2:b, stroke:ROAD, 'stroke-width':8 });
+
+// inland avenue (canal road), tram road, sea road
+el('path', { d:'M260,588 C420,600 600,620 800,632 C950,640 1100,700 1300,700 L1320,760', stroke:ROAD, 'stroke-width':12, fill:'none' });
+el('path', { d:'M210,380 L520,352 C700,334 900,346 1000,362 L1300,334 L1430,300', stroke:TRAM, 'stroke-width':9, fill:'none' });
+el('path', { d:'M210,380 L520,352 C700,334 900,346 1000,362 L1300,334 L1430,300', stroke:'#fff', 'stroke-width':1.5, 'stroke-dasharray':'8 8', fill:'none' });
+const sea = 'M0,262 L40,262 C120,262 150,330 250,335 C340,338 400,302 460,292 L640,276 C760,264 820,262 872,260 L966,258 C1040,258 1100,252 1200,246 L1440,234 C1500,230 1530,242 1600,242';
+el('path', { d:sea, stroke:'#353540', 'stroke-width':16, fill:'none' });
+el('path', { d:sea, stroke:GOLD, 'stroke-width':1.8, 'stroke-dasharray':'10 8', fill:'none' });
+// Stanley Bridge: deck over the inlet with four towers
+el('rect', { x:870, y:250, width:98, height:20, fill:'none', stroke:NEW, 'stroke-width':3, rx:3 });
+for (const x of [880, 902, 936, 958]) el('rect', { x:x-4, y:242, width:8, height:36, fill:'#f3e3b5', stroke:'#7a6a4a' });
+// Sidi Gaber flyover
+el('path', { d:'M1000,440 C1040,420 1080,420 1150,440', stroke:'#2a2a33', 'stroke-width':10, fill:'none' });
+
+// border: apartment blocks along the south edge + tunnels where roads leave
+for (let x = 10; x < 1590; x += 34) el('rect', { x, y: 760 + (x % 3) * 4, width:30, height:26 - (x % 3) * 4, fill:'#977c60' });
+function tunnel(x, y) { el('rect', { x:x-12, y:y-12, width:24, height:24, fill:'#0a0a0f' }); }
+tunnel(12, 262); tunnel(1588, 242); tunnel(1320, 770);
+el('text', { x:1336, y:778, fill:'#fff', 'font-size':11 }, 'tunnel');
+el('text', { x:4, y:240, fill:'#fff', 'font-size':11 }, 'tunnel');
+el('text', { x:1560, y:282, fill:'#1b1b24', 'font-size':11 }, 'tunnel');
+
+// zone labels
+function zlabel(x, y, n, title, sub, color, light) {
+  el('rect', { x, y:y-16, width:22, height:22, rx:11, fill:color });
+  el('text', { x:x+7, y:y, fill:'#fff', 'font-size':14, 'font-weight':'bold' }, n);
+  el('text', { x:x+28, y:y, fill: light ? '#fff' : '#1b1b24', 'font-size':14, 'font-weight':'bold' }, title);
+  el('text', { x:x+28, y:y+15, fill: light ? '#d7ecff' : '#3a3a44', 'font-size':11 }, sub);
+}
+zlabel(150, 170, 'A', 'BUILT: SEA-FRONT SLICE', 'fort to showroom, stays as it is', '#2ecc71', true);
+zlabel(200, 612, 'B', 'DOWNTOWN / RAML', '12 blocks, old flats, shops, square', '#c0392b');
+zlabel(530, 560, 'C', 'SHATBY / SPORTING', 'library, stadium, tram', '#8e44ad');
+zlabel(1010, 745, 'D', 'SIDI GABER / SMOUHA', 'station, flyover, wide avenues, mall', '#2c7be5');
+zlabel(1350, 474, 'E', 'SAN STEFANO / MONTAZA', 'tower hotel, palace gardens', '#27ae60');
+// built slice outline
+el('rect', { x:26, y:140, width:442, height:212, fill:'none', stroke:'#2ecc71', 'stroke-width':3, rx:6 });
+
+// landmarks: n, x, y, label, sub, isNew
+const L = [
+  [1, 97, 172, 'FORT', 'built', false],
+  [2, 300, 352, 'RAML SQUARE', 'built: trams, clock', false],
+  [3, 420, 312, 'SHOWROOM + FUEL', 'built', false],
+  [4, 250, 432, 'BIG SQUARE + STATUE', 'new', true],
+  [5, 340, 562, 'MAIN RAILWAY STATION', 'new', true],
+  [6, 660, 296, 'LIBRARY ON THE SEA', 'new: tilted round disc', true],
+  [7, 700, 470, 'STADIUM', 'new', true],
+  [8, 918, 228, 'STANLEY BRIDGE', 'new: arches + 4 towers', true],
+  [9, 1040, 404, 'SIDI GABER STATION', 'new: + flyover', true],
+  [10, 1180, 630, 'MALL + SPORTS CLUB', 'new', true],
+  [11, 1250, 262, 'TOWER HOTEL', 'new', true],
+  [12, 1500, 205, 'PALACE GARDENS GATE', 'new', true, true],
+  [13, 820, 600, 'MEMORIAL + PARK', 'new', true],
+];
+for (const [n, x, y, t, s, isNew, toLeft] of L) {
+  el('circle', { cx:x, cy:y, r:11, fill: isNew ? NEW : GOLD, stroke:'#1b1b24', 'stroke-width':1.5 });
+  el('text', { x: x - (n > 9 ? 7 : 4), y:y+4, fill:'#1b1b24', 'font-size':11, 'font-weight':'bold' }, String(n));
+  const onSea = y < 260;
+  const tx = toLeft ? x - 15 : x + 15, an = toLeft ? 'end' : 'start';
+  el('text', { x:tx, 'text-anchor':an, y:y-2, fill: onSea ? '#fff' : '#1b1b24', 'font-size':12, 'font-weight':'bold' }, t);
+  el('text', { x:tx, 'text-anchor':an, y:y+11, fill: onSea ? '#d7ecff' : '#3a3a44', 'font-size':10 }, s);
+}
+
+// legend and notes panel
+el('rect', { x:0, y:800, width:1600, height:380, fill:'#1a2340' });
+el('text', { x:28, y:836, fill:GOLD, 'font-size':20, 'font-weight':'bold' }, 'WHAT IS NEW IN DRAFT 2');
+const left = [
+  'Streets behind the sea road: 4 districts (B to E) with junctions, not one line.',
+  'Tram road (teal) through the middle of the city, with tram stops; the tram runs on it.',
+  'Canal road inland links Downtown to Smouha: taxi jobs can loop through the city.',
+  'Stanley Bridge carries the sea road over a small bay (also the second bike-mode road).',
+  '10 new landmarks (orange). The built slice (green box) stays and joins the new map.',
+  'Taxi drop-offs spread over all districts (about 25 named places).',
+  'Edge: apartment blocks + backdrop wall on the south side; roads leave through dark tunnels.',
+];
+left.forEach((t, i) => el('text', { x:40, y:870 + i*26, fill:'#fff', 'font-size':15 }, '•  ' + t));
+el('text', { x:900, y:836, fill:GOLD, 'font-size':20, 'font-weight':'bold' }, 'BUILD ORDER (after your yes)');
+const right = [
+  '1  Building kit by Fable: 6-8 types, 3 heights, many colours and shop signs',
+  '2  Stanley Bridge + library (first landmark batch)',
+  '3  District C, then B, then D, then E (each playable when done)',
+  '4  Other landmarks in batches of 2 or 3, each for your yes',
+  'Phone budget: streaming on, same meshes reused, about 80',
+  '   buildings in view at once; checked at 30 FPS as each district lands.',
+];
+right.forEach((t, i) => el('text', { x:910, y:870 + i*26, fill: i < 4 ? '#fff' : '#a9b8d8', 'font-size':15 }, t));
+// legend
+const lg = [[ '#353540', 'sea road' ], [ TRAM, 'tram road' ], [ ROAD, 'main road' ], [ '#7d7d88', 'district streets' ], [ GOLD, 'built landmark' ], [ NEW, 'new landmark' ]];
+lg.forEach(([c, t], i) => {
+  el('rect', { x:40 + i*190, y:1080, width:34, height:12, fill:c, rx:3 });
+  el('text', { x:82 + i*190, y:1091, fill:'#cfd8ee', 'font-size':14 }, t);
+});
+el('text', { x:40, y:1130, fill:'#a9b8d8', 'font-size':14 }, 'Scale: 1 px = 8 studs. Real names for landmarks and districts only; every shop, hotel and mall gets an invented English name.');
+</script>
+</body></html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<pre id="out"></pre>
+<script>
+// Draws the "+1 Pickaxe Swing for Treasure" HUD textures (cobblestone tiles, crystal bar fill, chain,
+// crystal clusters, preview backdrop) and prints them as JSON data URLs for build.js to save as PNGs.
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mk = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
+
+// Tileable cobblestone: jittered Voronoi stones, dark mortar, light from the top-left.
+function stone(W, H, cell, pal, seed, o = {}) {
+  const R = rng(seed), gx = Math.max(1, Math.round(W / cell)), gy = Math.max(1, Math.round(H / cell));
+  const cw = W / gx, ch = H / gy, pts = [], shade = [];
+  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { pts.push([(i + 0.18 + 0.64 * R()) * cw, (j + 0.18 + 0.64 * R()) * ch]); shade.push(R()); }
+  const c = mk(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+  const A = hex(pal[0]), B = hex(pal[1]), M = hex(pal[2]);
+  const mw = o.mortar || 2.4, bev = o.bevel || 8, N = rng(seed + 7);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ci = Math.floor(x / cw), cj = Math.floor(y / ch);
+    let d1 = 1e9, d2 = 1e9, best = 0, bx = 0, by = 0, sx = 0, sy = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      let ii = ci + di, jj = cj + dj, ox = 0, oy = 0;
+      if (ii < 0) { ii += gx; ox = -W; } else if (ii >= gx) { ii -= gx; ox = W; }
+      if (jj < 0) { jj += gy; oy = -H; } else if (jj >= gy) { jj -= gy; oy = H; }
+      const k = jj * gx + ii, px = pts[k][0] + ox, py = pts[k][1] + oy, dd = Math.hypot(x - px, y - py);
+      if (dd < d1) { d2 = d1; sx = bx; sy = by; d1 = dd; best = k; bx = px; by = py; } else if (dd < d2) { d2 = dd; sx = px; sy = py; }
+    }
+    const sep = Math.hypot(sx - bx, sy - by) || 1;
+    const e = (d2 * d2 - d1 * d1) / (2 * sep); // distance to the stone's edge
+    const t = shade[best];
+    let r = A[0] + (B[0] - A[0]) * t, gg = A[1] + (B[1] - A[1]) * t, b = A[2] + (B[2] - A[2]) * t;
+    const dx = x - bx, dy = y - by, L = Math.hypot(dx, dy) || 1;
+    const k = Math.max(0, 1 - (e - mw) / bev), lit = (-dx * 0.45 - dy * 0.9) / L;
+    let f = 1 + k * lit * 0.55 - (dy / (cell * 0.9)) * 0.12;
+    f += (N() - 0.5) * 0.07;
+    r *= f; gg *= f; b *= f;
+    const m = Math.max(0, Math.min(1, (mw + 1 - e)));       // anti-aliased mortar
+    const i4 = (y * W + x) * 4;
+    d[i4] = clamp(r * (1 - m) + M[0] * m); d[i4 + 1] = clamp(gg * (1 - m) + M[1] * m); d[i4 + 2] = clamp(b * (1 - m) + M[2] * m); d[i4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+const lerpC = (a, b, t) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
+function ramp(stops, t) { // stops: [[pos, '#hex'], ...]
+  for (let i = 0; i < stops.length - 1; i++) if (t <= stops[i + 1][0]) return lerpC(stops[i][1], stops[i + 1][1], (t - stops[i][0]) / (stops[i + 1][0] - stops[i][0]));
+  return stops[stops.length - 1][1];
+}
+function shadeC(css, f) { const m = css.match(/\d+/g).map(Number); return 'rgb(' + m.slice(0, 3).map(v => clamp(Math.round(v * f))).join(',') + ')'; }
+
+// One faceted crystal pointing up, rotated by ang, base at (x, y).
+function crystal(g, x, y, len, w, ang, col) {
+  g.save(); g.translate(x, y); g.rotate(ang);
+  const body = -len * 0.72, tip = -len;
+  g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2, body); g.lineTo(0, tip); g.lineTo(w / 2, body); g.lineTo(w / 2, 0); g.closePath();
+  g.lineWidth = Math.max(2.5, w * 0.12); g.strokeStyle = '#0b0e24'; g.stroke();
+  g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2, body); g.lineTo(0, tip); g.lineTo(0, 0); g.closePath(); g.fillStyle = shadeC(col, 1.18); g.fill();
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, tip); g.lineTo(w / 2, body); g.lineTo(w / 2, 0); g.closePath(); g.fillStyle = shadeC(col, 0.72); g.fill();
+  g.beginPath(); g.moveTo(-w / 2, body); g.lineTo(0, tip); g.lineTo(-w * 0.1, body * 1.02); g.closePath(); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fill();
+  g.beginPath(); g.moveTo(-w * 0.3, -len * 0.08); g.lineTo(-w * 0.3, body * 0.95); g.lineTo(-w * 0.16, body * 0.98); g.lineTo(-w * 0.16, -len * 0.08); g.closePath(); g.fillStyle = 'rgba(255,255,255,0.45)'; g.fill();
+  g.restore();
+}
+function sparkle(g, x, y, s) {
+  g.save(); g.translate(x, y); g.fillStyle = 'rgba(255,255,255,0.95)';
+  g.beginPath(); g.moveTo(0, -s); g.quadraticCurveTo(0, 0, s, 0); g.quadraticCurveTo(0, 0, 0, s); g.quadraticCurveTo(0, 0, -s, 0); g.quadraticCurveTo(0, 0, 0, -s); g.fill();
+  g.restore();
+}
+
+// Bar fill: icy rock packed with crystals, colours follow the ramp from left to right.
+function crystalBar(W, H, seed, stops, rockPal) {
+  const c = mk(W, H), g = c.getContext('2d');
+  g.drawImage(stone(W, H, 22, rockPal, seed, { mortar: 1.6, bevel: 5 }), 0, 0);
+  const R = rng(seed + 3), list = [];
+  const n = Math.round(W / 9);
+  for (let i = 0; i < n; i++) {
+    const x = R() * W, len = H * (0.45 + 0.75 * R());
+    list.push({ x, y: H * (0.75 + 0.45 * R()), len, w: len * (0.32 + 0.12 * R()), a: (R() - 0.5) * 1.25, col: ramp(stops, Math.min(1, Math.max(0, x / W + (R() - 0.5) * 0.12))) });
+  }
+  list.sort((a, b) => a.y - b.y).forEach(k => crystal(g, k.x, k.y, k.len, k.w, k.a, k.col));
+  for (let i = 0; i < W / 40; i++) sparkle(g, R() * W, R() * H, 3 + R() * 5);
+  // soft top shine
+  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(255,255,255,0.28)'); sh.addColorStop(0.45, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,30,0.25)');
+  g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  return c;
+}
+
+// Decorative crystal cluster on a small rock, transparent background.
+function cluster(W, H, seed, cols) {
+  const c = mk(W, H), g = c.getContext('2d'), R = rng(seed);
+  const bx = W / 2, by = H * 0.86;
+  const ks = [];
+  for (let i = 0; i < 7; i++) {
+    const a = -0.95 + (i / 6) * 1.9 + (R() - 0.5) * 0.2, len = H * (0.42 + 0.4 * (1 - Math.abs(a) / 1.1) * (0.7 + 0.3 * R()));
+    ks.push({ x: bx + a * W * 0.16, a, len, w: len * 0.36, col: cols[i % cols.length], o: Math.abs(a) });
+  }
+  ks.sort((p, q) => q.o - p.o).forEach(k => crystal(g, k.x, by, k.len, k.w, k.a, k.col));
+  // lumpy rock base: outline first (thick), then the stone fill covers the inner half of it
+  const lumps = [[-0.2, 0.06, 0.13], [0, 0.02, 0.15], [0.21, 0.07, 0.12], [-0.08, 0.1, 0.12], [0.1, 0.1, 0.12]];
+  const rock = () => { g.beginPath(); for (const [ox, oy, r] of lumps) { const cx = bx + ox * W, cy = by + oy * H; g.moveTo(cx + r * H, cy); g.arc(cx, cy, r * H, 0, Math.PI * 2); } };
+  rock(); g.lineWidth = 10; g.strokeStyle = '#0b0e24'; g.lineJoin = 'round'; g.stroke();
+  g.save(); rock(); g.clip();
+  g.drawImage(stone(W, Math.round(H * 0.4), 18, ['#5d6474', '#8f97a8', '#23262e'], seed + 1, { mortar: 1.6, bevel: 5 }), 0, by - H * 0.16);
+  const rs = g.createLinearGradient(0, by - H * 0.15, 0, by + H * 0.2); rs.addColorStop(0, 'rgba(255,255,255,0.15)'); rs.addColorStop(1, 'rgba(0,0,20,0.4)');
+  g.fillStyle = rs; g.fillRect(0, 0, W, H);
+  g.restore();
+  for (let i = 0; i < 4; i++) sparkle(g, bx + (R() - 0.5) * W * 0.6, H * (0.15 + R() * 0.5), 5 + R() * 6);
+  return c;
+}
+
+// Horizontal iron chain, transparent background.
+function chain(W, H) {
+  const c = mk(W, H), g = c.getContext('2d'), cy = H / 2, step = 30;
+  const metal = (path, wOut, wIn) => {
+    path(); g.lineWidth = wOut; g.strokeStyle = '#0d0b14'; g.stroke();
+    path(); const gr = g.createLinearGradient(0, cy - 14, 0, cy + 14); gr.addColorStop(0, '#e3e8f0'); gr.addColorStop(0.45, '#8d95a6'); gr.addColorStop(1, '#4b5160'); g.lineWidth = wIn; g.strokeStyle = gr; g.stroke();
+  };
+  for (let x = 18, i = 0; x < W - 10; x += step, i++) {
+    if (i % 2 === 0) metal(() => { g.beginPath(); g.ellipse(x, cy, 19, H * 0.3, 0, 0, Math.PI * 2); }, 12, 6);
+    else metal(() => { g.beginPath(); g.moveTo(x - 16, cy); g.lineTo(x + 16, cy); }, 12, 6);
+  }
+  return c;
+}
+
+// Preview-only game backdrop: blurred mine floor.
+function backdrop(W, H) {
+  const c = mk(W, H), g = c.getContext('2d');
+  const s = stone(480, 270, 22, ['#8a7f76', '#9c9188', '#6f655d'], 41, { mortar: 1.2, bevel: 4 });
+  g.filter = 'blur(10px)'; g.drawImage(s, -40, -40, W + 80, H + 80); g.filter = 'none';
+  const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,6,20,0.45)');
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+  return c;
+}
+
+const ICE = [[0, '#8ef6ff'], [0.55, '#45b8ff'], [1, '#3f7dff']];
+const RAINBOW = [[0, '#ff5a7a'], [0.2, '#ffb347'], [0.4, '#ffe95a'], [0.6, '#6cff7a'], [0.8, '#4fc3ff'], [1, '#b46bff']];
+const out = {
+  stone_purple: stone(256, 256, 44, ['#5b2fae', '#8a55e6', '#22104a'], 11),
+  stone_blue: stone(256, 256, 44, ['#1f5cc4', '#3f9cf2', '#0b2457'], 12),
+  stone_gray: stone(512, 128, 34, ['#6d7484', '#a2a9b8', '#272a33'], 13),
+  stone_dark: stone(512, 96, 26, ['#1d202a', '#2e323f', '#0b0c11'], 14, { mortar: 2, bevel: 5 }),
+  stone_gold: stone(256, 256, 44, ['#c27f0e', '#f5c63a', '#4d3104'], 15),
+  stone_red: stone(128, 128, 30, ['#c0202a', '#f0484e', '#4a0a0e'], 16),
+  crystal_fill: crystalBar(900, 72, 21, ICE, ['#16264a', '#24406e', '#0a1226']),
+  rainbow_fill: crystalBar(300, 90, 22, RAINBOW, ['#2a1a4a', '#3d2a66', '#120a24']),
+  cluster_ice: cluster(260, 240, 31, ['rgb(126,240,255)', 'rgb(70,170,255)', 'rgb(160,110,255)']),
+  cluster_purple: cluster(260, 240, 32, ['rgb(176,107,255)', 'rgb(120,90,255)', 'rgb(240,120,255)']),
+  chain: chain(330, 44),
+  backdrop: backdrop(1920, 1080),
+};
+const json = {}; for (const k in out) json[k] = out[k].toDataURL(k === 'backdrop' ? 'image/jpeg' : 'image/png', 0.85);
+document.getElementById('out').textContent = JSON.stringify(json);
+</script>
+</body></html>

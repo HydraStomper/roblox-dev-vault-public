@@ -1,0 +1,269 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<pre id="out"></pre>
+<pre id="log"></pre>
+<script>
+// Cuts an AI sheet on flat magenta into separate transparent PNGs (reading order).
+// build.js fills SHEETS with { name: dataURL }.
+const SHEETS = /*SHEETS*/{};
+const RADIUS = /*RADIUS*/{}; // per sheet: how many 6 px grid steps apart two blobs may be and still join (default 3)
+// Background removal is outline-safe (2026-11-03). The old per-pixel colour test also made bright purple / violet
+// pixels INSIDE icons partly see-through (crystals, the rebirth arrows, rainbow gems). Now only background that is
+// connected to the sheet's edge, or a big patch of exact background colour (a ring's middle, a bar slot), is removed:
+// a flood fill from those seeds through background-like pixels, stopped by the icons' dark outlines.
+// Enclosed pockets (2026-11-03, second fix): see fillPocket(). Cutting them out with an unbounded grow ate violet
+// crystals, the rebirth arrows and rainbow gems again, and left see-through spots; now real ones are painted solid.
+const clamp255 = v => Math.max(0, Math.min(255, v));
+const LO = 30, HI = 120, BIG_HOLE = 150, POCKET = 12, POCKET_GROW = 3, MAX_SPREAD = 12, RING_DARK = 90, MIX_TOL = 40;
+// holes checked by eye that the tests miss: sheet -> seed points [x, y] in sheet pixels. A seed inside an enclosed
+// background patch fills that patch whatever its size (the bar pistols' trigger guards are ~290 px, over BIG_HOLE).
+// Otherwise it floods magenta-hued pixels within 24 px: the dog-tag eyelets have a light metal rim, and the AI
+// shaded the left one darker than the key colour
+const FORCE_FILL = { gui2: [[617, 744], [807, 742]], gbar2: [[182, 280], [1744, 279]] };
+const LOG = []; // enclosed pockets seen, for tuning: { sheet, x, y, n, spread, local, dark, fill }
+// per sheet: saturation multiplier for the cut art (gun HUD camo buttons and crates, team 2026-11-03: "more vibrant")
+const VIBRANCE = { gui2: 1.3 };
+function saturate(d, k) {
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const L = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    for (let c = 0; c < 3; c++) d[i + c] = clamp255(L + (d[i + c] - L) * k);
+  }
+}
+// An enclosed patch of background-like colour inside a piece is real background (the gap between a trophy and the
+// rifles behind it, a trigger guard) when it is flat and ringed by the dark outline (2026-11-03: real ones 96-100 %,
+// crystal and rainbow-gem art at most 69 %). Then it is painted with that outline colour, so the art stays solid:
+// no pink, no see-through spot. "local" (how far it is from the background just outside the piece) is logged only:
+// the AI shades holes darker, so it did not separate real pockets from violet art.
+function fillPocket(d, W, H, mem, seed, bgm, nb, sheet, forced) {
+  if (!forced && mem.some(q => bgm[q])) return; // reached from the outside: already background
+  let mr = 0, mg = 0, mb = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (const q of mem) {
+    mr += d[q * 4]; mg += d[q * 4 + 1]; mb += d[q * 4 + 2];
+    const x = q % W, y = (q - x) / W; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  mr /= mem.length; mg /= mem.length; mb /= mem.length;
+  let spread = 0; for (const q of mem) spread += Math.hypot(d[q * 4] - mr, d[q * 4 + 1] - mg, d[q * 4 + 2] - mb);
+  spread /= mem.length;
+  // local background: the edge-connected background within 48 px of the pocket
+  let lr = 0, lg = 0, lb = 0, ln = 0;
+  for (let y = Math.max(0, y0 - 48); y <= Math.min(H - 1, y1 + 48); y++)
+    for (let x = Math.max(0, x0 - 48); x <= Math.min(W - 1, x1 + 48); x++) { const i = y * W + x; if (seed[i]) { lr += d[i * 4]; lg += d[i * 4 + 1]; lb += d[i * 4 + 2]; ln++; } }
+  const local = ln ? Math.hypot(mr - lr / ln, mg - lg / ln, mb - lb / ln) : 999;
+  // the ring 3-5 px outside the pocket: its outline-dark pixels give the fill colour
+  const ringSeen = new Set(mem); let front = mem, dark = 0, ringN = 0, fr = 0, fg = 0, fb = 0;
+  for (let step = 1; step <= 5; step++) {
+    const next = [];
+    for (const q of front) for (const t of nb(q, q % W)) if (t >= 0 && t < W * H && !ringSeen.has(t)) { ringSeen.add(t); next.push(t); }
+    if (step >= 3) for (const t of next) {
+      ringN++;
+      if (d[t * 4] * 0.3 + d[t * 4 + 1] * 0.59 + d[t * 4 + 2] * 0.11 < 70) { dark++; fr += d[t * 4]; fg += d[t * 4 + 1]; fb += d[t * 4 + 2]; }
+    }
+    front = next;
+  }
+  const fill = dark >= 5 ? [fr / dark, fg / dark, fb / dark] : [20, 13, 30];
+  const darkPct = Math.round(dark / ringN * 100);
+  const ok = forced || (spread <= MAX_SPREAD && darkPct >= RING_DARK);
+  LOG.push({ sheet, x: x0, y: y0, n: mem.length, rgb: [mr, mg, mb].map(Math.round), spread: Math.round(spread), local: Math.round(local), dark: darkPct, fill: ok, forced });
+  if (!ok) return;
+  // paint the pocket with the fill, then its soft edge (up to POCKET_GROW px), whose pixels mix the pocket colour M with
+  // the outline colour F: each loses its M share, found by projecting it on the M -> F line (off-line colours are art)
+  const MF = [fill[0] - mr, fill[1] - mg, fill[2] - mb], L2 = MF[0] ** 2 + MF[1] ** 2 + MF[2] ** 2;
+  const share = q => {
+    const p0 = d[q * 4] - mr, p1 = d[q * 4 + 1] - mg, p2 = d[q * 4 + 2] - mb;
+    const s = Math.min(1, Math.max(0, (p0 * MF[0] + p1 * MF[1] + p2 * MF[2]) / L2));
+    return Math.hypot(p0 - s * MF[0], p1 - s * MF[1], p2 - s * MF[2]) < MIX_TOL ? 1 - s : 0;
+  };
+  for (const q of mem) { d[q * 4] = fill[0]; d[q * 4 + 1] = fill[1]; d[q * 4 + 2] = fill[2]; }
+  const done = new Set(mem); let ring = mem;
+  for (let step = 0; step < POCKET_GROW; step++) {
+    const next = [];
+    for (const q of ring) for (const t of nb(q, q % W)) {
+      if (t < 0 || t >= W * H || done.has(t) || bgm[t]) continue;
+      done.add(t);
+      const m = share(t); if (m <= 0.05) continue;
+      for (let c = 0; c < 3; c++) d[t * 4 + c] = clamp255(d[t * 4 + c] + m * MF[c]);
+      next.push(t);
+    }
+    ring = next;
+  }
+}
+// FORCE_FILL seeds: flood magenta-hued pixels (not edge background) within 24 px, then fill them as a pocket
+function forceFill(d, W, H, sheet, seed, bgm, nb, done) {
+  const mag = q => { const r = d[q * 4], g = d[q * 4 + 1], b = d[q * 4 + 2]; return Math.min(r, b) - g > 60 && Math.abs(r - b) < 70; };
+  for (const [sx, sy] of FORCE_FILL[sheet] || []) {
+    const s0 = sy * W + sx;
+    if (done.has(s0)) continue; // its enclosed patch was already filled as a pocket
+    if (!mag(s0) || bgm[s0]) { LOG.push({ sheet, x: sx, y: sy, n: 0, forced: true, fill: false, missing: true }); continue; }
+    const mem = [], inMem = new Set([s0]), st = [s0];
+    while (st.length) {
+      const q = st.pop(); mem.push(q);
+      for (const t of nb(q, q % W)) {
+        if (t < 0 || t >= W * H || inMem.has(t) || bgm[t] || !mag(t)) continue;
+        const tx = t % W, ty = (t - tx) / W;
+        if (Math.abs(tx - sx) <= 24 && Math.abs(ty - sy) <= 24) { inMem.add(t); st.push(t); }
+      }
+    }
+    fillPocket(d, W, H, mem, seed, bgm, nb, sheet, true);
+  }
+}
+function keyOut(d, W, H, sheet) {
+  let br = 0, bgc = 0, bb = 0, n = 0; // background colour = average of the four corner 8x8 blocks
+  for (const [cx, cy] of [[0, 0], [W - 8, 0], [0, H - 8], [W - 8, H - 8]])
+    for (let y = cy; y < cy + 8; y++) for (let x = cx; x < cx + 8; x++) { const i = (y * W + x) * 4; br += d[i]; bgc += d[i + 1]; bb += d[i + 2]; n++; }
+  br /= n; bgc /= n; bb /= n;
+  const N = W * H, dist = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const r = d[i * 4] - br, g = d[i * 4 + 1] - bgc, b = d[i * 4 + 2] - bb; dist[i] = Math.sqrt(r * r + g * g + b * b); }
+  // BIG_HOLE: an enclosed near-background patch this big is a real hole (a ring's middle, a bar slot), as in the
+  // trusted first fix. A smaller enclosed patch of at least POCKET px goes to fillPocket()
+  const nb = (q, x) => [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W];
+  const seen = new Uint8Array(N), seed = new Uint8Array(N), pockets = [], forced = new Set();
+  const forceAt = new Set((FORCE_FILL[sheet] || []).map(([x, y]) => y * W + x));
+  for (let s = 0; s < N; s++) {
+    if (dist[s] >= LO || seen[s]) continue;
+    const st = [s], mem = []; seen[s] = 1; let border = false, force = -1;
+    while (st.length) {
+      const q = st.pop(); mem.push(q); const x = q % W, y = (q - x) / W;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) border = true;
+      if (forceAt.has(q)) force = q;
+      for (const t of nb(q, x)) if (t >= 0 && t < N && !seen[t] && dist[t] < LO) { seen[t] = 1; st.push(t); }
+    }
+    if (force >= 0 && !border) { forced.add(force); pockets.push({ mem, forced: true }); continue; }
+    if (border || mem.length >= BIG_HOLE) { for (const q of mem) seed[q] = 1; continue; }
+    if (mem.length >= POCKET) pockets.push({ mem, forced: false });
+  }
+  // grow the seeds into the soft edge band; outlines (far from the background colour) stop it
+  const bgm = new Uint8Array(N), st = [];
+  for (let i = 0; i < N; i++) if (seed[i]) { bgm[i] = 1; st.push(i); }
+  while (st.length) { const q = st.pop(), x = q % W; for (const t of nb(q, x)) if (t >= 0 && t < N && !bgm[t] && dist[t] < HI) { bgm[t] = 1; st.push(t); } }
+  for (const p of pockets) fillPocket(d, W, H, p.mem, seed, bgm, nb, sheet, p.forced);
+  forceFill(d, W, H, sheet, seed, bgm, nb, forced);
+  const a = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const al = bgm[i] ? Math.min(1, Math.max(0, (dist[i] - LO) / (HI - LO))) : 1;
+    a[i] = al;
+    if (al > 0 && al < 1) { // un-mix the background from edge pixels
+      d[i * 4] = clamp255((d[i * 4] - (1 - al) * br) / al);
+      d[i * 4 + 1] = clamp255((d[i * 4 + 1] - (1 - al) * bgc) / al);
+      d[i * 4 + 2] = clamp255((d[i * 4 + 2] - (1 - al) * bb) / al);
+    }
+    d[i * 4 + 3] = Math.round(al * 255);
+  }
+  return a;
+}
+function cut(img, joinR, sheet) {
+  const W = img.width, H = img.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, W, H), d = id.data;
+  const a = keyOut(d, W, H, sheet);
+  if (VIBRANCE[sheet]) saturate(d, VIBRANCE[sheet]);
+  g.putImageData(id, 0, 0);
+  // group solid pixels: label a coarse grid (dilated) so sparkles join their icon
+  const S = 6, gw = Math.ceil(W / S), gh = Math.ceil(H / S), occ = new Uint8Array(gw * gh);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 0.5) occ[Math.floor(y / S) * gw + Math.floor(x / S)] = 1;
+  const lab = new Int32Array(gw * gh).fill(-1), boxes = [];
+  const R = joinR || 3; // join cells within R grid steps (3 = ~18 px)
+  for (let s = 0; s < gw * gh; s++) {
+    if (!occ[s] || lab[s] >= 0) continue;
+    const id2 = boxes.length, st = [s]; lab[s] = id2; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0;
+    while (st.length) {
+      const q = st.pop(), qx = q % gw, qy = (q - qx) / gw; n++;
+      x0 = Math.min(x0, qx); y0 = Math.min(y0, qy); x1 = Math.max(x1, qx); y1 = Math.max(y1, qy);
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+        const t = ny * gw + nx; if (occ[t] && lab[t] < 0) { lab[t] = id2; st.push(t); }
+      }
+    }
+    boxes.push({ x0: x0 * S, y0: y0 * S, x1: Math.min(W, (x1 + 1) * S), y1: Math.min(H, (y1 + 1) * S), n });
+  }
+  const big = boxes.filter(b => b.n > 120);
+  // reading order: rows by centre y (row tolerance = 1/3 of median height), then x
+  const hs = big.map(b => b.y1 - b.y0).sort((p, q) => p - q), tol = hs[Math.floor(hs.length / 2)] / 2;
+  big.sort((p, q) => { const dy = (p.y0 + p.y1) / 2 - (q.y0 + q.y1) / 2; return Math.abs(dy) > tol ? dy : p.x0 - q.x0; });
+  return big.map(b => {
+    const pad = 4, x = Math.max(0, b.x0 - pad), y = Math.max(0, b.y0 - pad), w = Math.min(W, b.x1 + pad) - x, h = Math.min(H, b.y1 + pad) - y;
+    const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h);
+    return { canvas: o, hole: findHole(a, W, x, y, w, h) };
+  });
+}
+// Per piece (sheet_NN), after cutting (2026-11-03, gun HUD owner notes):
+// DERIVE saves extra copies: mirror (the level bar's left pistol), dim (the free auto shoot icon while its timer runs),
+// rainbow (the paid auto shoot plate: the purple plate with its hue swept left to right, same shape and rivets)
+const DERIVE = { gicons_12: { gicons_12m: 'mirror' }, gicons3_01: { gicons3_01d: 'dim' }, gicons3_02: { gicons3_02r: 'rainbow' } };
+const NEON = { gui2_05: 1, gui2_06: 1, gui2_07: 1, gui2_08: 1 }; // XP crates: "more neon vibrant"
+// [[x0, x1, add], ...]: stretch rivet-free spans of a frame by add px each (longer, thinner bar; rivets stay round)
+const WIDEN = { gbar3_01: [[380, 770, 200], [860, 1250, 200]] };
+function copyOf(c) { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; }
+function mirrored(c) {
+  const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+  const g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0);
+  return o;
+}
+// Recolour pixels in HSV: fn(h in sixths, s, v, x, w) -> [h, s, v] or null to keep the pixel
+function hsvMap(c, fn) {
+  const g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data, W = c.width;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dd = mx - mn;
+    const h = !dd ? 0 : mx === r ? ((gg - b) / dd + 6) % 6 : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4;
+    const res = fn(h, mx ? dd / mx : 0, mx, (i / 4) % W, W);
+    if (!res) continue;
+    const [h2, s2, v2] = res, C = v2 * s2, X = C * (1 - Math.abs(h2 % 2 - 1)), m = v2 - C;
+    const [r2, g2, b2] = h2 < 1 ? [C, X, 0] : h2 < 2 ? [X, C, 0] : h2 < 3 ? [0, C, X] : h2 < 4 ? [0, X, C] : h2 < 5 ? [X, 0, C] : [C, 0, X];
+    d[i] = clamp255((r2 + m) * 255); d[i + 1] = clamp255((g2 + m) * 255); d[i + 2] = clamp255((b2 + m) * 255);
+  }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+// neon: coloured pixels (not the dark outline, not grey steel) get more saturation and brightness
+const neon = c => hsvMap(c, (h, s, v) => s < 0.25 || v < 0.3 ? null : [h, Math.min(1, s * 1.35), Math.min(1, v * 1.18 + 0.04)]);
+// rainbow: coloured pixels take a hue from red (left) to violet (right); grey rivets, shine and outline keep theirs
+const rainbow = c => hsvMap(c, (h, s, v, x, w) => s < 0.25 || v < 0.3 ? null : [x / w * 4.6, Math.min(1, s * 1.1), Math.min(1, v * 1.08)]);
+const dim = c => hsvMap(c, (h, s, v) => [h, s, v * 0.42]);
+const DERIVERS = { mirror: c => mirrored(c), dim: c => dim(copyOf(c)), rainbow: c => rainbow(copyOf(c)) };
+function widen(c, spans) {
+  const add = spans.reduce((n, s) => n + s[2], 0), o = document.createElement('canvas');
+  o.width = c.width + add; o.height = c.height;
+  const g = o.getContext('2d'); let sx = 0, dx = 0;
+  for (const [x0, x1, n] of spans) {
+    g.drawImage(c, sx, 0, x0 - sx, c.height, dx, 0, x0 - sx, c.height); dx += x0 - sx;
+    g.drawImage(c, x0, 0, x1 - x0, c.height, dx, 0, x1 - x0 + n, c.height); dx += x1 - x0 + n; sx = x1;
+  }
+  g.drawImage(c, sx, 0, c.width - sx, c.height, dx, 0, c.width - sx, c.height);
+  return o;
+}
+// A see-through window inside a piece (the bar slot): a transparent run in the middle column with solid pixels above and
+// below it, widened left/right along its middle row. Returns {x,y,w,h} in the piece's own pixels, or null.
+function findHole(a, W, px, py, pw, ph) {
+  const solid = (x, y) => a[(py + y) * W + px + x] > 0.5;
+  const cx = Math.floor(pw / 2);
+  let y = 0; while (y < ph && !solid(cx, y)) y++;
+  while (y < ph && solid(cx, y)) y++;
+  const y0 = y; while (y < ph && !solid(cx, y)) y++;
+  const y1 = y; if (y1 >= ph || y1 - y0 < 4) return null;
+  const my = Math.floor((y0 + y1) / 2);
+  let x0 = cx; while (x0 > 0 && !solid(x0 - 1, my)) x0--;
+  let x1 = cx; while (x1 < pw - 1 && !solid(x1 + 1, my)) x1++;
+  if (x0 === 0 || x1 === pw - 1) return null;
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 };
+}
+// <img> tags load before the window load event, so the cut runs synchronously inside it (dump-dom waits for load)
+for (const k in SHEETS) { const im = document.createElement('img'); im.id = 'sheet_' + k; im.src = SHEETS[k]; document.body.appendChild(im); }
+window.addEventListener('load', () => {
+  const out = {};
+  try {
+    for (const k in SHEETS) cut(document.getElementById('sheet_' + k), RADIUS[k], k).forEach((p, i) => {
+      const name = k + '_' + String(i + 1).padStart(2, '0');
+      let cv = p.canvas;
+      if (NEON[name]) cv = neon(cv);
+      if (WIDEN[name]) { cv = widen(cv, WIDEN[name]); p.hole = null; } // the slot moved: measure it with scan-holes.js
+      out[name] = { url: cv.toDataURL('image/png'), hole: p.hole };
+      for (const k2 in DERIVE[name] || {}) out[k2] = { url: DERIVERS[DERIVE[name][k2]](cv).toDataURL('image/png'), hole: null };
+    });
+    for (const k in SHEETS) document.getElementById('sheet_' + k).remove();
+    document.getElementById('out').textContent = JSON.stringify(out);
+    document.getElementById('log').textContent = JSON.stringify(LOG);
+  } catch (e) { document.getElementById('out').textContent = JSON.stringify({ error: String(e) }); }
+});
+</script>
+</body></html>

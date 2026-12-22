@@ -1,0 +1,1316 @@
+[
+ {
+  "slug": "plywood",
+  "name": "Plywood",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/plywood"
+ },
+ {
+  "slug": "coast_sand_rocks_02",
+  "name": "Coast Sand Rocks 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/coast_sand_rocks_02"
+ },
+ {
+  "slug": "brown_mud_leaves_01",
+  "name": "Brown Mud Leaves 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/brown_mud_leaves_01"
+ },
+ {
+  "slug": "laminate_floor_02",
+  "name": "Laminate Floor 02",
+  "type": "textures",
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ],
+  "url": "https://polyhaven.com/a/laminate_floor_02"
+ },
+ {
+  "slug": "wood_table_001",
+  "name": "Wood Table 001",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/wood_table_001"
+ },
+ {
+  "slug": "concrete_floor_worn_001",
+  "name": "Concrete Floor Worn 001",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/concrete_floor_worn_001"
+ },
+ {
+  "slug": "beige_wall_001",
+  "name": "Beige Wall 001",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/beige_wall_001"
+ },
+ {
+  "slug": "oak_veneer_01",
+  "name": "Oak Veneer 01",
+  "type": "textures",
+  "authors": [
+   "Jenelle van Heerden"
+  ],
+  "url": "https://polyhaven.com/a/oak_veneer_01"
+ },
+ {
+  "slug": "wood_table_worn",
+  "name": "Wood Table Worn",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/wood_table_worn"
+ },
+ {
+  "slug": "aerial_rocks_02",
+  "name": "Aerial Rocks 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/aerial_rocks_02"
+ },
+ {
+  "slug": "asphalt_02",
+  "name": "Asphalt 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/asphalt_02"
+ },
+ {
+  "slug": "aerial_grass_rock",
+  "name": "Aerial Grass Rock",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/aerial_grass_rock"
+ },
+ {
+  "slug": "fabric_pattern_07",
+  "name": "Fabric Pattern 07",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/fabric_pattern_07"
+ },
+ {
+  "slug": "forrest_ground_01",
+  "name": "Forest Ground 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/forrest_ground_01"
+ },
+ {
+  "slug": "marble_01",
+  "name": "Marble 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/marble_01"
+ },
+ {
+  "slug": "painted_plaster_wall",
+  "name": "Painted Plaster Wall",
+  "type": "textures",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/painted_plaster_wall"
+ },
+ {
+  "slug": "metal_plate",
+  "name": "Metal Plate",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/metal_plate"
+ },
+ {
+  "slug": "weathered_brown_planks",
+  "name": "Weathered Brown Planks",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/weathered_brown_planks"
+ },
+ {
+  "slug": "green_metal_rust",
+  "name": "Green Metal Rust",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/green_metal_rust"
+ },
+ {
+  "slug": "wood_floor",
+  "name": "Wood Floor",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/wood_floor"
+ },
+ {
+  "slug": "rocky_terrain_02",
+  "name": "Rocky Terrain 02",
+  "type": "textures",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/rocky_terrain_02"
+ },
+ {
+  "slug": "wood_cabinet_worn_long",
+  "name": "Wood Cabinet Worn Long",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/wood_cabinet_worn_long"
+ },
+ {
+  "slug": "leather_red_02",
+  "name": "Leather Red 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/leather_red_02"
+ },
+ {
+  "slug": "book_pattern",
+  "name": "Book Pattern",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/book_pattern"
+ },
+ {
+  "slug": "snow_02",
+  "name": "Snow 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/snow_02"
+ },
+ {
+  "slug": "rust_coarse_01",
+  "name": "Rust Coarse 01",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/rust_coarse_01"
+ },
+ {
+  "slug": "bark_brown_02",
+  "name": "Bark Brown 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/bark_brown_02"
+ },
+ {
+  "slug": "white_plaster_02",
+  "name": "White Plaster 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/white_plaster_02"
+ },
+ {
+  "slug": "aerial_rocks_04",
+  "name": "Aerial Rocks 04",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/aerial_rocks_04"
+ },
+ {
+  "slug": "rough_wood",
+  "name": "Rough Wood",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/rough_wood"
+ },
+ {
+  "slug": "dark_wood",
+  "name": "Dark Wood",
+  "type": "textures",
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/dark_wood"
+ },
+ {
+  "slug": "kitchen_wood",
+  "name": "Kitchen Wood",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/kitchen_wood"
+ },
+ {
+  "slug": "rusty_metal_02",
+  "name": "Rusty Metal 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/rusty_metal_02"
+ },
+ {
+  "slug": "brown_leather",
+  "name": "Brown Leather",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/brown_leather"
+ },
+ {
+  "slug": "leather_white",
+  "name": "Leather White",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/leather_white"
+ },
+ {
+  "slug": "concrete_floor_02",
+  "name": "Concrete Floor 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/concrete_floor_02"
+ },
+ {
+  "slug": "denmin_fabric_02",
+  "name": "Denim Fabric 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/denmin_fabric_02"
+ },
+ {
+  "slug": "rock_face_03",
+  "name": "Rock Face 03",
+  "type": "textures",
+  "authors": [
+   "Dario Barresi",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/rock_face_03"
+ },
+ {
+  "slug": "red_brick",
+  "name": "Red Brick",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/red_brick"
+ },
+ {
+  "slug": "floor_tiles_06",
+  "name": "Floor Tiles 06",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/floor_tiles_06"
+ },
+ {
+  "slug": "forest_ground_04",
+  "name": "Forest Ground 04",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/forest_ground_04"
+ },
+ {
+  "slug": "fabric_pattern_05",
+  "name": "Fabric Pattern 05",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/fabric_pattern_05"
+ },
+ {
+  "slug": "aerial_beach_01",
+  "name": "Aerial Beach 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/aerial_beach_01"
+ },
+ {
+  "slug": "forest_leaves_02",
+  "name": "Forest Leaves 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/forest_leaves_02"
+ },
+ {
+  "slug": "brown_planks_03",
+  "name": "Brown Planks 03",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/brown_planks_03"
+ },
+ {
+  "slug": "granite_tile",
+  "name": "Granite Tile",
+  "type": "textures",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "url": "https://polyhaven.com/a/granite_tile"
+ },
+ {
+  "slug": "synthetic_wood",
+  "name": "Synthetic Wood",
+  "type": "textures",
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ],
+  "url": "https://polyhaven.com/a/synthetic_wood"
+ },
+ {
+  "slug": "wood_planks_dirt",
+  "name": "Wood Planks Dirt",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/wood_planks_dirt"
+ },
+ {
+  "slug": "rocks_ground_02",
+  "name": "Rocks Ground 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/rocks_ground_02"
+ },
+ {
+  "slug": "planks_brown_10",
+  "name": "Planks Brown 10",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/planks_brown_10"
+ },
+ {
+  "slug": "wood_floor_deck",
+  "name": "Wood Floor Deck",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/wood_floor_deck"
+ },
+ {
+  "slug": "aerial_asphalt_01",
+  "name": "Aerial Asphalt 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/aerial_asphalt_01"
+ },
+ {
+  "slug": "red_brick_03",
+  "name": "Red Brick 03",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/red_brick_03"
+ },
+ {
+  "slug": "medieval_blocks_03",
+  "name": "Medieval Blocks 03",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/medieval_blocks_03"
+ },
+ {
+  "slug": "rock_boulder_dry",
+  "name": "Rock Boulder Dry",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/rock_boulder_dry"
+ },
+ {
+  "slug": "fine_grained_wood",
+  "name": "Fine Grained Wood",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/fine_grained_wood"
+ },
+ {
+  "slug": "weathered_planks",
+  "name": "Weathered Planks",
+  "type": "textures",
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/weathered_planks"
+ },
+ {
+  "slug": "laminate_floor_03",
+  "name": "Laminate Floor 03",
+  "type": "textures",
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ],
+  "url": "https://polyhaven.com/a/laminate_floor_03"
+ },
+ {
+  "slug": "concrete_layers_02",
+  "name": "Concrete Layers 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/concrete_layers_02"
+ },
+ {
+  "slug": "wood_planks",
+  "name": "Wood Planks",
+  "type": "textures",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/wood_planks"
+ },
+ {
+  "slug": "cracked_concrete_wall",
+  "name": "Cracked Concrete Wall",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/cracked_concrete_wall"
+ },
+ {
+  "slug": "brick_4",
+  "name": "Brick 4",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/brick_4"
+ },
+ {
+  "slug": "stone_tiles_02",
+  "name": "Stone Tiles 02",
+  "type": "textures",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "url": "https://polyhaven.com/a/stone_tiles_02"
+ },
+ {
+  "slug": "rustic_stone_wall_02",
+  "name": "Rustic Stone Wall 02",
+  "type": "textures",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/rustic_stone_wall_02"
+ },
+ {
+  "slug": "castle_brick_02_red",
+  "name": "Castle Brick 02 Red",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/castle_brick_02_red"
+ },
+ {
+  "slug": "rock_01",
+  "name": "Rock 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/rock_01"
+ },
+ {
+  "slug": "leather_red_03",
+  "name": "Leather Red 03",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/leather_red_03"
+ },
+ {
+  "slug": "rosewood_veneer1",
+  "name": "Rosewood Veneer1",
+  "type": "textures",
+  "authors": [
+   "Jenelle van Heerden"
+  ],
+  "url": "https://polyhaven.com/a/rosewood_veneer1"
+ },
+ {
+  "slug": "bark_brown_01",
+  "name": "Bark Brown 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/bark_brown_01"
+ },
+ {
+  "slug": "brown_mud_dry",
+  "name": "Brown Mud Dry",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/brown_mud_dry"
+ },
+ {
+  "slug": "gray_rocks",
+  "name": "Gray Rocks",
+  "type": "textures",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/gray_rocks"
+ },
+ {
+  "slug": "large_floor_tiles_02",
+  "name": "Large Floor Tiles 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/large_floor_tiles_02"
+ },
+ {
+  "slug": "rusty_metal_04",
+  "name": "Rusty Metal 04",
+  "type": "textures",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/rusty_metal_04"
+ },
+ {
+  "slug": "grey_plaster",
+  "name": "Grey Plaster",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/grey_plaster"
+ },
+ {
+  "slug": "aerial_rocks_01",
+  "name": "Aerial Rocks 01",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/aerial_rocks_01"
+ },
+ {
+  "slug": "ganges_river_pebbles",
+  "name": "Ganges River Pebbles",
+  "type": "textures",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/ganges_river_pebbles"
+ },
+ {
+  "slug": "old_planks_02",
+  "name": "Old Planks 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/old_planks_02"
+ },
+ {
+  "slug": "floor_tiles_02",
+  "name": "Floor Tiles 02",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/floor_tiles_02"
+ },
+ {
+  "slug": "wood_planks_grey",
+  "name": "Wood Planks Grey",
+  "type": "textures",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/wood_planks_grey"
+ },
+ {
+  "slug": "bark_willow",
+  "name": "Bark Willow",
+  "type": "textures",
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/bark_willow"
+ },
+ {
+  "slug": "kloofendal_48d_partly_cloudy_puresky",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal",
+   "Jarod Guest"
+  ],
+  "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+ },
+ {
+  "slug": "moonless_golf",
+  "name": "Moonless Golf",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/moonless_golf"
+ },
+ {
+  "slug": "brown_photostudio_02",
+  "name": "Brown Photostudio 02",
+  "type": "hdris",
+  "authors": [
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/brown_photostudio_02"
+ },
+ {
+  "slug": "lilienstein",
+  "name": "Lilienstein",
+  "type": "hdris",
+  "authors": [
+   "Andreas Mischok"
+  ],
+  "url": "https://polyhaven.com/a/lilienstein"
+ },
+ {
+  "slug": "studio_small_09",
+  "name": "Studio Small 09",
+  "type": "hdris",
+  "authors": [
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/studio_small_09"
+ },
+ {
+  "slug": "dikhololo_night",
+  "name": "Dikhololo Night",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/dikhololo_night"
+ },
+ {
+  "slug": "satara_night",
+  "name": "Satara Night",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/satara_night"
+ },
+ {
+  "slug": "the_sky_is_on_fire",
+  "name": "The Sky Is On Fire",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/the_sky_is_on_fire"
+ },
+ {
+  "slug": "studio_small_08",
+  "name": "Studio Small 08",
+  "type": "hdris",
+  "authors": [
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/studio_small_08"
+ },
+ {
+  "slug": "kloppenheim_02",
+  "name": "Kloppenheim 02",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/kloppenheim_02"
+ },
+ {
+  "slug": "studio_small_03",
+  "name": "Studio Small 03",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/studio_small_03"
+ },
+ {
+  "slug": "spruit_sunrise",
+  "name": "Spruit Sunrise",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/spruit_sunrise"
+ },
+ {
+  "slug": "satara_night_no_lamps",
+  "name": "Satara Night (No Lamps)",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/satara_night_no_lamps"
+ },
+ {
+  "slug": "canary_wharf",
+  "name": "Canary Wharf",
+  "type": "hdris",
+  "authors": [
+   "Andreas Mischok"
+  ],
+  "url": "https://polyhaven.com/a/canary_wharf"
+ },
+ {
+  "slug": "kloppenheim_06_puresky",
+  "name": "Kloppenheim 06 (Pure Sky)",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal",
+   "Jarod Guest"
+  ],
+  "url": "https://polyhaven.com/a/kloppenheim_06_puresky"
+ },
+ {
+  "slug": "meadow_2",
+  "name": "Meadow 2",
+  "type": "hdris",
+  "authors": [
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/meadow_2"
+ },
+ {
+  "slug": "wide_street_01",
+  "name": "Wide Street 01",
+  "type": "hdris",
+  "authors": [
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/wide_street_01"
+ },
+ {
+  "slug": "shanghai_bund",
+  "name": "Shanghai Bund",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/shanghai_bund"
+ },
+ {
+  "slug": "kiara_1_dawn",
+  "name": "Kiara 1 Dawn",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/kiara_1_dawn"
+ },
+ {
+  "slug": "je_gray_02",
+  "name": "J&E Gray 02",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/je_gray_02"
+ },
+ {
+  "slug": "belfast_sunset_puresky",
+  "name": "Belfast Sunset (Pure Sky)",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal",
+   "Dimitrios Savva",
+   "Jarod Guest"
+  ],
+  "url": "https://polyhaven.com/a/belfast_sunset_puresky"
+ },
+ {
+  "slug": "autumn_field_puresky",
+  "name": "Autumn Field (Pure Sky)",
+  "type": "hdris",
+  "authors": [
+   "Jarod Guest",
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/autumn_field_puresky"
+ },
+ {
+  "slug": "venice_sunset",
+  "name": "Venice Sunset",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/venice_sunset"
+ },
+ {
+  "slug": "noon_grass",
+  "name": "Noon Grass",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/noon_grass"
+ },
+ {
+  "slug": "golden_gate_hills",
+  "name": "Golden Gate Hills",
+  "type": "hdris",
+  "authors": [
+   "Dimitrios Savva",
+   "Jarod Guest"
+  ],
+  "url": "https://polyhaven.com/a/golden_gate_hills"
+ },
+ {
+  "slug": "photo_studio_01",
+  "name": "Photo Studio 01",
+  "type": "hdris",
+  "authors": [
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/photo_studio_01"
+ },
+ {
+  "slug": "overcast_soil_puresky",
+  "name": "Overcast Soil (Pure Sky)",
+  "type": "hdris",
+  "authors": [
+   "Jarod Guest",
+   "Sergej Majboroda"
+  ],
+  "url": "https://polyhaven.com/a/overcast_soil_puresky"
+ },
+ {
+  "slug": "kloppenheim_06",
+  "name": "Kloppenheim 06",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/kloppenheim_06"
+ },
+ {
+  "slug": "rooitou_park",
+  "name": "Rooitou Park",
+  "type": "hdris",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "url": "https://polyhaven.com/a/rooitou_park"
+ },
+ {
+  "slug": "rural_asphalt_road",
+  "name": "Rural Asphalt Road",
+  "type": "hdris",
+  "authors": [
+   "Alexander Scholten"
+  ],
+  "url": "https://polyhaven.com/a/rural_asphalt_road"
+ },
+ {
+  "slug": "grass_medium_01",
+  "name": "Grass Medium 01",
+  "type": "models",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/grass_medium_01"
+ },
+ {
+  "slug": "Camera_01",
+  "name": "Camera 01",
+  "type": "models",
+  "authors": [
+   "Rajil Jose Macatangay"
+  ],
+  "url": "https://polyhaven.com/a/Camera_01"
+ },
+ {
+  "slug": "potted_plant_02",
+  "name": "Potted Plant 02",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/potted_plant_02"
+ },
+ {
+  "slug": "grass_bermuda_01",
+  "name": "Grass Bermuda 01",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/grass_bermuda_01"
+ },
+ {
+  "slug": "marble_bust_01",
+  "name": "Marble Bust 01",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/marble_bust_01"
+ },
+ {
+  "slug": "rock_moss_set_02",
+  "name": "Rock Moss Set 02",
+  "type": "models",
+  "authors": [
+   "Kless Gyzen"
+  ],
+  "url": "https://polyhaven.com/a/rock_moss_set_02"
+ },
+ {
+  "slug": "Television_01",
+  "name": "Television 01",
+  "type": "models",
+  "authors": [
+   "Gabriel Radi\u0107"
+  ],
+  "url": "https://polyhaven.com/a/Television_01"
+ },
+ {
+  "slug": "potted_plant_04",
+  "name": "Potted Plant 04",
+  "type": "models",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/potted_plant_04"
+ },
+ {
+  "slug": "rock_moss_set_01",
+  "name": "Rock Moss Set 01",
+  "type": "models",
+  "authors": [
+   "Kless Gyzen"
+  ],
+  "url": "https://polyhaven.com/a/rock_moss_set_01"
+ },
+ {
+  "slug": "sofa_02",
+  "name": "Sofa 02",
+  "type": "models",
+  "authors": [
+   "Kirill Sannikov"
+  ],
+  "url": "https://polyhaven.com/a/sofa_02"
+ },
+ {
+  "slug": "fern_02",
+  "name": "Fern 02",
+  "type": "models",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02"
+ },
+ {
+  "slug": "celandine_01",
+  "name": "Celandine 01",
+  "type": "models",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/celandine_01"
+ },
+ {
+  "slug": "Lantern_01",
+  "name": "Lantern 01",
+  "type": "models",
+  "authors": [
+   "Rajil Jose Macatangay"
+  ],
+  "url": "https://polyhaven.com/a/Lantern_01"
+ },
+ {
+  "slug": "potted_plant_01",
+  "name": "Potted Plant 01",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/potted_plant_01"
+ },
+ {
+  "slug": "dandelion_01",
+  "name": "Dandelion 01",
+  "type": "models",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/dandelion_01"
+ },
+ {
+  "slug": "wooden_table_02",
+  "name": "Wooden Table 02",
+  "type": "models",
+  "authors": [
+   "Serhii Khromov"
+  ],
+  "url": "https://polyhaven.com/a/wooden_table_02"
+ },
+ {
+  "slug": "wine_bottles_01",
+  "name": "Wine Bottles 01",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers",
+   "Jurita Burger"
+  ],
+  "url": "https://polyhaven.com/a/wine_bottles_01"
+ },
+ {
+  "slug": "Barrel_01",
+  "name": "Barrel_01",
+  "type": "models",
+  "authors": [
+   "Jorge Camacho"
+  ],
+  "url": "https://polyhaven.com/a/Barrel_01"
+ },
+ {
+  "slug": "food_apple_01",
+  "name": "Food Apple 01",
+  "type": "models",
+  "authors": [
+   "Oliver Harries"
+  ],
+  "url": "https://polyhaven.com/a/food_apple_01"
+ },
+ {
+  "slug": "sofa_03",
+  "name": "Sofa 03",
+  "type": "models",
+  "authors": [
+   "Fran Calvente"
+  ],
+  "url": "https://polyhaven.com/a/sofa_03"
+ },
+ {
+  "slug": "chess_set",
+  "name": "Chess Set",
+  "type": "models",
+  "authors": [
+   "Riley Queen"
+  ],
+  "url": "https://polyhaven.com/a/chess_set"
+ },
+ {
+  "slug": "horse_statue_01",
+  "name": "Horse Statue 01",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/horse_statue_01"
+ },
+ {
+  "slug": "concrete_cat_statue",
+  "name": "Concrete Cat Statue",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers",
+   "Riley Queen"
+  ],
+  "url": "https://polyhaven.com/a/concrete_cat_statue"
+ },
+ {
+  "slug": "tea_set_01",
+  "name": "Tea Set 01",
+  "type": "models",
+  "authors": [
+   "James Ray Cock",
+   "Rico Cilliers",
+   "Jurita Burger"
+  ],
+  "url": "https://polyhaven.com/a/tea_set_01"
+ },
+ {
+  "slug": "modern_arm_chair_01",
+  "name": "Modern Arm Chair 01",
+  "type": "models",
+  "authors": [
+   "Vibrant Nordic"
+  ],
+  "url": "https://polyhaven.com/a/modern_arm_chair_01"
+ },
+ {
+  "slug": "rubber_duck_toy",
+  "name": "Rubber Duck Toy",
+  "type": "models",
+  "authors": [
+   "Plat251"
+  ],
+  "url": "https://polyhaven.com/a/rubber_duck_toy"
+ },
+ {
+  "slug": "Sofa_01",
+  "name": "Sofa 01",
+  "type": "models",
+  "authors": [
+   "Kirill Sannikov"
+  ],
+  "url": "https://polyhaven.com/a/Sofa_01"
+ },
+ {
+  "slug": "dry_branches_medium_01",
+  "name": "Dry Branches Medium 01",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/dry_branches_medium_01"
+ },
+ {
+  "slug": "grass_medium_02",
+  "name": "Grass Medium 02",
+  "type": "models",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/grass_medium_02"
+ },
+ {
+  "slug": "fancy_picture_frame_01",
+  "name": "Fancy Picture Frame 01",
+  "type": "models",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fancy_picture_frame_01"
+ },
+ {
+  "slug": "street_rat",
+  "name": "Street Rat",
+  "type": "models",
+  "authors": [
+   "Sean Buckley"
+  ],
+  "url": "https://polyhaven.com/a/street_rat"
+ },
+ {
+  "slug": "alarm_clock_01",
+  "name": "Alarm Clock 01",
+  "type": "models",
+  "authors": [
+   "Yann Kervran",
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/alarm_clock_01"
+ }
+]

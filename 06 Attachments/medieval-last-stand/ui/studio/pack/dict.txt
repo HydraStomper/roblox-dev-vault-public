@@ -1,0 +1,124 @@
+~a	","o":1~r"c":"1a130c","o":0.55}],"sw":1.2,"sa":"OUTSIDE","sj
+~b	","fills":[{"t":"SOLID","c"
+~c	`dc9a45c","o":0.6}],"s
+~d	,"lines":1,"ah":"CENTER","av":"CENTER","ar":"NON
+~e	{"t":"IMAGE","o":1,"mode":"
+~f	","ff":"Montserrat","fw":"Black","fs
+~g	,"lines":1,"ah":"LEFT","av":"CENTER","ar":"NONE~
+~h	","t":"TEXT","s
+~i	","fills":[{"t":"GRADIENT_LINEAR","o
+~j	},{"n":"
+~k	~b:"0d3c80~z8"~r"c":"a9844a~xsw":1.5,"sa":"OUTSIDE","cr"
+~l	","fills":[~eFIT","hash":"h
+~m	","ff":"Merriweather","fw":"Black","
+~n	,"sa":"INSIDE","cr":
+~o	rFill~S"f9af00~42,"ffc00b~455,"ffd828~485,"f4bf0d`i"e9a514",1]]}],
+~p	,"k":[{"n":
+~q	~a":"R","x"
+~r	}],"strokes":[{"t":"SOLID",
+~s	~p"Trim~S"f6dc9c`i"a9844a",1]]}],
+~t	,"lineH"
+~u	r~b:"0b0806","o":1~r"c":"3a2d1f~xsw":1~n1,"clip":1,"x":
+~v	,"lines":1,"ah":"RIGHT","av":"CENTER","ar":"NONE
+~w	"x":0,"y":0,"w"
+~x	","o":1}],"
+~y	"}],"x":
+~z	","o":1},~eFILL","hash":"h1
+~A	","fills":[~eSTRETCH","hash
+~B	","ff":"Montserrat","fw":"ExtraBold"
+~C	WindowFrame","fills":[{"t":"IMAGE","o":1,"hash":"h13","mode":"SLICE","sc":[236,236,252,252],"ss":0.5}],"x":-16,"y":
+~D	Tag~Id98a02~44,"f9d43c~47,"f6d33a`i"d98a02
+~E	w":1~n3,"x"
+~F	Portrait~b:"efe3c8","o":1~r"c":"a9844a~xsw":1.5,"sa":"OUTSIDE","
+~G	b:"efe3c8~q
+~H	3,"clip":1,"x":
+~I	~i":1,"rot":0,"stops":[[0,"
+~J	","t":"FRAME",~w:1920,"h":1080~p"Scrim~b:"060403","o":0.35}],~w:
+~K	b:"e7c47b~q
+~L	~i":1,"rot":45,"stops":[[0,"f6dc9c`i"a9844a",1]]~r"c":"1a130c~xsw":1.5,"sa":"OU
+~M	 <font color=\"#f3c75a\" size=\"11\" weight=\"900\">+40XP</font>~B,"fs":15~t:18.15~g~
+~N	~f":15~t:18.15~dE~b:"ffffff
+~O	b:"f3c75a~q
+~P	~f":12.8~t:15.48~dE~
+~Q	~b:"8f2129~z1"~r"c":"f0d79a","o":0.8
+~R	,"y":452,"w":124,"h":144~s~w:124,"h":3~jPlate~b:"140f0b~xx":0,"y":118,"w":124,"h":26~
+~S	~i":1,"rot":90,"stops":[[0,
+~T	~dE~b:"f6dc9c~q
+~U	Text~h":
+~V	~jMaster
+~W	,"w":160,"h":214~s~w:160,"h":3~jPlate~b:"140f0b~xx":0,"y":188,"w
+~X	Name~h":
+~Y	~b:"0d3c80~z8"~r"c":"f6dc9c~xsw":3,"sa":"OUTSIDE
+~Z	",1]]}],"cr":2,
+~0	~jWeapon
+~1	":16~t:19.3
+~2	,"y":170,"w":160,"h":420~p"Plate~b:"140f0b","o":1}],~w:160,"h":44~jPlate2~b:"140f0b~xx":0,"y":372,"w":160,"h":48~jD
+~3	,"y":9.5,"w":33,"h":
+~4	",1],[0.
+~5	0,"y":104,"w":190,"h":50~p"
+~6	"Mastery
+~7	PortraitLine~b:"a9844a~xx":1,"y":75,"w":93,"h":1
+~8	~J1920,"h":1080~jShopWindow","x":230,"y":120,"w":1460,"h":840~p"Shop`E~w:1460,"h":840~jShop~C-16,"w":1492,"h":872~jShopWindowCrest~A":"h14~y702,"y":-9,"w":56,"h":42~jShopWindo
+~9	~8wTitleRow","x":40,"y":34,"w":1300,"h":43~p"ShopWindowEyeLeft~l15~y0~324~jShopWindow`I:"SHOP`G:0,"w":126.17,"h":43~jShopWindowEyeRight~l16~y169.7~324}]~jCloseButton~A":
+`a	:53.66`u:82.65,"h":22}]~jShopCoins~c~E:900,"y":30,"w":210,"h":56~p"ShopCoinsIcon~l3~y12,"y":11,"w":34,"h":34~jShopCoinsValue~h":"12,450~f`t4~g~O:58,"y":14,"w":89.05,"h":28}]~jShopGem
+`b	`as~c~E:1124,"y":30,"w":222,"h":56~p"ShopGemsIcon~l4~y12`u:34,"h":30~jShopGemsValue~h":"320~f`t4~g~O:58,"y":14,"w":50.41,"h":28~jShopGemsAddButton~b:"a9844a","o":1~r"c":"f6dc9c~xs~E:
+`c	":22~t:26.6
+`d	~b:"2a2420~z"~r"c":"
+`e	~f":14~t:16.93~dE~~K
+`f	Label~h"
+`g	~f":13~t:15.73~dE~b:"2a1d10
+`h	,"h":24~
+`i	",1],[1,
+`j	,"h":15}
+`k	Button~c
+`l	Icon~l8~y47.59,"y":69.69,"w":118.8,"h":132.69~jA
+`m	~mfs":19~t:22.9
+`n	Divider~S"a9844a",0],[0.12,"a9844a~488,"a9844a`i"a9844a",0]]}],"
+`o	Tab`kw":1~n3,"op":0.78,"x":
+`p	,"y":16,"w"
+`q	~f":21~t:25.41~g~G:1
+`r	~Pb:"140c00~xx"
+`s	",1]]}],"x":0,"y":314,"w":230,"h":16
+`t	":24~t:29.0
+`u	,"y":13,"w"
+`v	,"h":17~
+`w	ount~h":
+`x	76,"w":214,"h":286~s~w:214,"h":3~jAr
+`y	~Z"x":55,"y":10,"w":104,"h":21~p"Arm
+`z	Icon~l66~y22,"y":37.19,"w":70,"h":55
+`A	Ba~u106,"y":92,"w":230,"h":12~p"Titl
+`B	,"y":8,"w":
+`C	on~A":"h
+`D	`b176,"y":10,"w":36,"h":36~p"ShopGemsAddIc`C5~y7,"y":7,"w":22,"h":22}]}]~jShopLine~b:"4f3e2a~xx":40,"y":170,"w":138
+`E	WindowBack~b:"120d09~z2"}],
+`F	WindowTitleRow","x":40,"y":
+`G	~mfs":37~t:44.76~g~K:44,"y"
+`H	Ba~u116,"y":84,"w":463,"h":
+`I	Title~h"
+`J	Button~k:~H
+`K	,"y":18,"w"
+`L	~p"Weapo
+`M	Lock~b:"080605","o":0.72}],"cr":3,"x
+`N	~D~Z"x":760,"y":32,"w":124,"h":26`Ln
+`O	5,"w":230,"h":330~p"Plate~I
+`P	~f":15~t:18.15~dE~~G
+`Q	","t":"FRAME",~w:1920,"h":1080~p"StatusPlate~c~E:660,"y":24,"w":600,"h":66~p"AliveIcon~l45~y24,"y":16.89,"w":34,"h":32.19~jAlive~U"18 LEFT~f`t4~g~O:68,"y":17,"w":105.33,"h":28~jStatusLine1~b:"a9844a~x
+`R	`Qx":198,"y":10,"w":2,"h":46~jZoneIcon~l46~y225.8`p:26.39,"h":34~jZone~U"ZONE 0:42~f`t4~g~O:266,"y":17,"w":148.45,"h":28~jStatusLine2~b:"a9844a~xx":422,"y":10,"w":2,"h":46~jKillsIcon~l47~y448`p:30,"h"
+`S	`R:34~jKills~U"3~f`t4~g~O:490,"y":17,"w":16.23,"h":28}]~jEventBanner~Q5}],"s~E:700,"y":108,"w":520,"h":56~p"EventIcon~l33~y24,"y":13.3,"w":32,"h":29.39~jEvent~U"SUPPLY DROP IN THE MIDDLE!~mfs":20~t:24
+`T	`S.2~T:95.92,"y":14,"w":364.17,"h":23}]~jFeed1~c~E:1500,"y":24,"w":384,"h":38~p"Feed1A~h":"Knight42~f~16~g~G:14,"y":9,"w":87.42,"h":18~jFeed1Icon~l7~y178,"y":7.59,"w":24,"h":22.69~jFeed1B~h":"Archer7~
+`U	`Tf~16~v~~G:293.21,"y":9,"w":76.79,"h":18}]~jFeed2~c~E:1500,"y":70,"w":384,"h":38~p"Feed2A~h":"Rosie~f~16~g~G:14,"y":9,"w":52.23,"h":18~jFeed2Icon~l26~y178.59,"y":7,"w":22.69`hjFeed2B~h":"Bob_99~f~16~
+`V	`Uv~~G:300.24,"y":9,"w":69.76,"h":18}]~jFeed3~c~E:1500,"y":116,"w":384,"h":38~p"Feed3A~h":"ZoneTime~f~16~g~G:14,"y":9,"w":93.69,"h":18~jFeed3Icon~l46~y180.69,"y":7,"w":18.59`hjFeed3B~h":"Lucas~f~16~v~
+`W	`V~G:314.83,"y":9,"w":55.17,"h":18}]~jCrosshair~b:"f6dc9c","o":1~r"c":"1a130c~xsw":1.5,"sa":"OUTSIDE","cr":4,"x":956,"y":536,"w":8,"h":8~jPickupPrompt~c~E:1040,"y":600,"w":300,"h":54~p"PickupKey~b:"ef
+`X	~J1920,"h":1080~jResultsWindow","x":230,"y":128,"w":1460,"h":824~p"Results`E~w:1460,"h":824~jResults~C-16,"w":1492,"h":856~jResultsWindowCrest~A":"h14~y702,"y":-9,"w":56,"h":42~jResults`F34,"w":1300,"
+`Y	~324}]~jPlaceBanner~b:"050501","o":1~r"c":"a9844a~xsw":1,"sa":"OUTSIDE","cr":2,"clip":1,"x":39,"y":96,"w":673,"h":133~p"Plate","fills":[~eFILL","hash":"h55~y186,"y":0,"w":487,"h":133~jPlate2~I050501~4
+`Z	`j]}]~jResultsLineTop~b:"4f3e2a~xx":39,"y":240,"w":673,"h":2~jLevelCard~c~E:39,"y":254,"w":331,"h":55~p"LevelIcon~l20~y11,"y":9.5,"w":36,"h":34.89~jLevel~U"Level 12 +120XP","rt":"Level 12 <font color=
+`0	`Z\"#f3c75a\" size=\"11\" weight=\"900\">+120XP</font>~B,"fs~16~g~G:57,"y":9,"w":122.68,"h":18~jLevelBa~u57,"y":32,"w":258,"h":12~p"LevelBa~o~w:144,"h":12}]}]~jDamageCard~c~E:381,"y":254,"w":331,"h":5
+`1	,"h":25}]~jResultsLineBottom~b:"4f3e2a~xx":39,"y":388,"w":673,"h":2~jRewardsSpark~l43~y43,"y":404,"w":46,"h":38~jRewards`I:"REWARDS`m9~g~K:98,"y":410,"w":111.43,"h":22~jReward1~k:~H39~RjReward1Icon~l2
+`2	.78,"y":16.34,"w":253.45,"h":25}]~jResults`nx":723,"y":96,"w":3,"h":678~jResultsDividerStud~LTSIDE","rot":-45,"x":719.5,"y":430,"w":10,"h":10~VyHeader~Q5}],"s~E:736,"y":96,"w":684,"h":56~p~6`I:"WEAPON
+`3	`2 MASTERY~mfs`c1~T:217.68,"y":14,"w":248.63,"h":25}]~VyList","clip":1,"x":736,"y":164,"w":684,"h":610~p~61~cw":1~n3,~w:684,"h":110~p~61~Fx":8`B95,"h":95~p~61Icon~l7~y14,"y":7.8,"w":66,"h":62.5~Vy1~7~
+`4	`3Vy1Lvl~h":"Lvl. 4`g~xx":26.98,"y":78,"w":41.03`j]~Vy1~X"SWORD`q20`K:98.35`hVy1~D~Z"x":547`u:124`hp~61Tag~U"MASTERY 4`r:18.41,"y":4,"w":87.18`j]~Vy1Gain~h":~6 4 +40XP","rt":~6 4~MG:116,"y":56,"w":133
+`5	`4.53`vVy1`H13~p~61Ba~o~w:287,"h":13}]~Vy1Xp~h":"620 / 1,000~f":12~t:14.52~v~~O:593.64,"y":82,"w":76.36,"h":14}]~Vy2~c~E:0,"y":122,"w":684,"h":110~p~62~Fx":8`B95,"h":95~p~62Icon~l19~y21.59,"y":6,"w":5
+`6	`50.89,"h":66~Vy2~7~Vy2Lvl~h":"Lvl. 2`g~xx":27.73,"y":78,"w":39.53`j]~Vy2~X"SHIELD`q20`K:90.72`hVy2~D~Z"x":547`u:124`hp~62Tag~U"MASTERY 2`r:19.14,"y":4,"w":85.71`j]~Vy2Gain~h":~6 2 +40XP","rt":~6 2~MG
+`7	`6:116,"y":56,"w":131.86`vVy2`H13~p~62Ba~o~w:139,"h":13}]~Vy2Xp~h":"150 / 500~f":12~t:14.52~v~~O:607.01,"y":82,"w":62.99,"h":14}]~Vy3~c~E:0,"y":244,"w":684,"h":110~p~63~Fx":8`B95,"h":95~p~63Icon~l26~y
+`8	`715.69,"y":6,"w":62.59,"h":66~Vy3~7~Vy3Lvl~h":"Lvl. 1`g~xx":29.09,"y":78,"w":36.82`j]~Vy3~X"BOW`q20`K:64.73`hVy3~D~Z"x":547`u:124`hp~63Tag~U"MASTERY 1`r:20.48,"y":4,"w":83.03`j]~Vy3Gain~h":~6 1 +40XP
+`9	`8","rt":~6 1~MG:116,"y":56,"w":128.65`vVy3`H13~p~63Ba~o~w:56,"h":13}]~Vy3Xp~h":"30 / 250~f":12~t:14.52~v~~O:613.69,"y":82,"w":56.31,"h":14}]~Vy4~c~E:0,"y":366,"w":684,"h":110~p~64~Fx":8`B95,"h":95~p~

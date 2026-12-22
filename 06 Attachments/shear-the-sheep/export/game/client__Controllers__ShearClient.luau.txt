@@ -1,0 +1,223 @@
+--!strict
+-- ShearClient: input and instant snip feedback. Tap once is one snip, hold is auto-snip at the tool's speed.
+-- Near a sheep a kid can hold anywhere: the sheep under the finger comes first, then the nearest one in reach.
+-- The snip's feel plays at once. The tuft itself comes off when the server says so, so what you see is always what counts.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Stats = require(Shared:WaitForChild("Stats"))
+local Store = require(Shared:WaitForChild("Store"))
+local FlockClient = require(script.Parent.FlockClient)
+local WoolClient = require(script.Parent.WoolClient)
+local Fx = require(script.Parent.Fx)
+
+local ShearClient = {}
+
+local player = Players.LocalPlayer
+local press: InputObject? = nil -- the one finger or mouse button that is shearing
+local pointer = Vector2.zero
+local lastSnip = 0
+local combo, comboAt, snipCount = 0, 0, 0
+
+local function view(): any
+	local p = Store.Profile
+	return { perks = p.perks or {}, class = p.class or "Farmhand", passes = p.passes or {}, boosts = p.boosts or {} }
+end
+
+local function reach(): number
+	return (player:GetAttribute("Reach") or Config.Shear.range) :: number
+end
+
+local function isFull(): boolean
+	return ((player:GetAttribute("Carry") or 0) :: number) >= ((player:GetAttribute("CarryMax") or 1) :: number)
+end
+
+-- Under the pointer: the nearest live tuft to the ray, closest to the camera first. A hit between tufts snaps to the nearest one.
+local function aimRay(r: BasePart): (number?, number?)
+	local cam = workspace.CurrentCamera
+	if not cam then return nil, nil end
+	local ray = cam:ViewportPointToRay(pointer.X, pointer.Y)
+	local far = reach() + 2
+	local bestId, bestI, bestScore = nil, nil, math.huge
+	for id, v in FlockClient.Views do
+		local rig = v.rig
+		if rig and v.wool > 0 then
+			local s = Config.Sheep[v.t].scale
+			local assist = Config.Shear.aimRadius * math.max(s, 1)
+			local mega = id == Config.MegaId
+			if mega or (v.pos - r.Position).Magnitude < far + 4 * math.max(s, 1) then
+				for i, tuft in rig.tufts do
+					if rig.live[i] then
+						local to = (tuft :: BasePart).Position - ray.Origin
+						local along = to:Dot(ray.Direction)
+						if along > 0 then
+							local miss = (to - ray.Direction * along).Magnitude
+							if miss < assist and (not mega or ((tuft :: BasePart).Position - r.Position).Magnitude < Config.Shear.megaReach) then
+								local score = along + miss * 3
+								if score < bestScore then bestId, bestI, bestScore = id, i, score end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return bestId, bestI
+end
+
+-- Not on a sheep: the nearest sheep in reach, nearest tuft first. No precision needed on a phone.
+local function aimNear(r: BasePart): (number?, number?)
+	local bestV, bd = nil, math.huge
+	for id, v in FlockClient.Views do
+		if v.rig and v.wool > 0 and id ~= Config.MegaId then
+			local d = (v.pos - r.Position).Magnitude - 4 * math.max(Config.Sheep[v.t].scale, 1)
+			if d < bd and d < reach() then bestV, bd = v, d end
+		end
+	end
+	-- on or beside the Mega Ram: the nearest tuft in reach
+	local mega = FlockClient.Views[Config.MegaId]
+	if not bestV and mega and mega.rig and mega.wool > 0 then bestV = mega end
+	if not bestV then return nil, nil end
+	local rig = bestV.rig
+	local bestI, best = nil, math.huge
+	for i, tuft in rig.tufts do
+		if rig.live[i] then
+			local d = ((tuft :: BasePart).Position - r.Position).Magnitude
+			if d < best then bestI, best = i, d end
+		end
+	end
+	if bestV.id == Config.MegaId and best > Config.Shear.megaReach then return nil, nil end
+	return if bestI then bestV.id else nil, bestI
+end
+
+local function aim(): (number?, number?)
+	local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r then return nil, nil end
+	local id, i = aimRay(r)
+	if id then return id, i end
+	return aimNear(r)
+end
+
+local function bump()
+	local now = os.clock()
+	if now - comboAt > Config.Shear.comboWindow then combo = 0 end
+	comboAt = now
+	combo += 1
+	return combo
+end
+
+local function snip(): boolean
+	if isFull() then
+		Fx.FullNudge()
+		return false
+	end
+	local id, i = aim()
+	if not id or not i then return false end
+	local v = FlockClient.Views[id]
+	local pos = FlockClient.TuftPos(id, i) or v.pos
+	local rig = v.rig
+	FlockClient.Wobble(id, 0.6)
+	Fx.Snip(pos)
+	Fx.ToolSnip()
+	if rig and rig.tufts[i] then Fx.Squash(rig.tufts[i]) end
+	Remotes.Get("Shear"):FireServer(id, i)
+	return true
+end
+
+local function tick()
+	if not press then return end
+	local run = Store.Run
+	if not run.tool or player:GetAttribute("Slot") ~= 1 then return end
+	local rp = { tool = run.tool, carrier = run.carrier or "Hands", upgrades = run.upgrades or {} }
+	local rate = Stats.SnipRate(view(), rp)
+	local now = os.clock()
+	if now - lastSnip >= 1 / rate then
+		if snip() then
+			lastSnip = now
+			Fx.ClipperHeld(Config.Tools[Config.ToolIndex[run.tool]].continuous, rate)
+		else
+			Fx.ClipperHeld(false, 0)
+		end
+	end
+end
+
+local function groundUnderPointer(): Vector3?
+	local cam = workspace.CurrentCamera
+	local ray = cam:ViewportPointToRay(pointer.X, pointer.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Farm.Ground }
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 300, params)
+	return hit and hit.Position
+end
+
+local function pressed(pos: Vector2)
+	pointer = pos
+	if player:GetAttribute("Slot") == 2 then
+		local at = groundUnderPointer()
+		if at then
+			Remotes.Get("ThrowBomb"):FireServer(at)
+			Fx.Bomb(at)
+		end
+	elseif os.clock() - lastSnip > 0.06 and snip() then
+		lastSnip = os.clock()
+	end
+end
+
+function ShearClient.Init() end
+
+function ShearClient.Start()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then return end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if not press then
+				press = input
+				pressed(Vector2.new(input.Position.X, input.Position.Y))
+			end
+		elseif input.KeyCode == Enum.KeyCode.One or input.KeyCode == Enum.KeyCode.Two then
+			Remotes.Get("Equip"):FireServer(if input.KeyCode == Enum.KeyCode.One then 1 else 2)
+		end
+	end)
+	-- A phone has several fingers on the glass: only the finger that started shearing moves the aim or ends it, never the thumbstick.
+	UserInputService.InputChanged:Connect(function(input)
+		if input == press or (input.UserInputType == Enum.UserInputType.MouseMovement and press and press.UserInputType == Enum.UserInputType.MouseButton1) then
+			pointer = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == press then
+			press = nil
+			Fx.ClipperHeld(false, 0)
+		end
+	end)
+	RunService.Heartbeat:Connect(tick)
+	Remotes.Get("TuftOff").OnClientEvent:Connect(function(id, i, by)
+		local v = FlockClient.Views[id]
+		local pos = FlockClient.TuftPos(id, i) or (v and v.pos)
+		FlockClient.HideTuft(id, i)
+		if not pos then return end
+		local m = if v then v.m else 1
+		WoolClient.Fly(pos, by, m)
+		if by == player.UserId then
+			local c = bump()
+			Fx.TuftOff(pos, math.min(math.floor(c / 3), Config.Shear.comboMax), m, by)
+			Fx.Combo(c)
+			snipCount += 1
+			if v and snipCount % Config.Shear.baaEvery == 0 then Fx.Baa(v, pos) end
+		else
+			FlockClient.Wobble(id, 0.5)
+			Fx.TuftOff(pos, 0, 1, by)
+		end
+	end)
+	Remotes.Get("SheepDone").OnClientEvent:Connect(function(id, by)
+		local v = FlockClient.Views[id]
+		if v then Fx.Sheared(v, by == player.UserId) end
+	end)
+end
+
+return ShearClient

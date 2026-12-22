@@ -1,0 +1,100 @@
+--!strict
+-- GuideLine: the one pointer in the world. Glowing dots on the ground from the player to a goal, and a bouncing pin over the goal.
+-- The run and the lobby both use it. Set(nil) hides it.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local IconMap = require(Shared:WaitForChild("IconMap"))
+
+local GuideLine = {}
+
+local player = Players.LocalPlayer
+local DOTS = 12
+local dots: { Part } = {}
+local goal: Vector3? = nil
+local lift = 8
+local rayParams = RaycastParams.new()
+local pinPart: Part
+local pinGui: BillboardGui
+local pinImage: ImageLabel
+
+function GuideLine.Set(at: Vector3?, height: number?)
+	goal = at
+	lift = height or 8
+end
+
+local function draw()
+	local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not goal or not r then
+		for _, d in dots do d.Transparency = 1 end
+		pinGui.Enabled = false
+		return
+	end
+	local to = goal - r.Position
+	local flat = Vector3.new(to.X, 0, to.Z)
+	local len = flat.Magnitude
+	local dir = if len > 0.1 then flat.Unit else Vector3.zAxis
+	local t = (os.clock() * 8) % 7
+	for i, d in dots do
+		local k = 6 + (i - 1) * 7 + t
+		if k > len - 4 then
+			d.Transparency = 1
+		else
+			local at = r.Position + dir * k
+			local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), rayParams)
+			d.CFrame = CFrame.new(if hit then hit.Position + Vector3.new(0, 0.25, 0) else at - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			d.Transparency = 0.15
+		end
+	end
+	pinGui.Enabled = true
+	pinPart.CFrame = CFrame.new(goal + Vector3.new(0, lift + math.sin(os.clock() * 5) * 1.2, 0))
+end
+
+function GuideLine.Start(ground: { Instance })
+	rayParams.FilterType = Enum.RaycastFilterType.Include
+	rayParams.FilterDescendantsInstances = ground
+	local folder = Instance.new("Folder")
+	folder.Name = "ClientGuide"
+	folder.Parent = workspace
+	for i = 1, DOTS do
+		local d = Instance.new("Part")
+		d.Shape = Enum.PartType.Cylinder
+		d.Size = Vector3.new(0.2, 2.2, 2.2)
+		d.Anchored = true
+		d.CanCollide = false
+		d.CanQuery = false
+		d.CanTouch = false
+		d.CastShadow = false
+		d.Material = Enum.Material.Neon
+		d.Color = Color3.fromRGB(255, 234, 0)
+		d.Transparency = 1
+		d.Parent = folder
+		dots[i] = d
+	end
+	pinPart = Instance.new("Part")
+	pinPart.Name = "Pin"
+	pinPart.Size = Vector3.one
+	pinPart.Transparency = 1
+	pinPart.Anchored = true
+	pinPart.CanCollide = false
+	pinPart.CanQuery = false
+	pinPart.CanTouch = false
+	pinPart.Parent = folder
+	pinGui = Instance.new("BillboardGui")
+	pinGui.Size = UDim2.fromOffset(72, 72)
+	pinGui.AlwaysOnTop = true
+	pinGui.LightInfluence = 0
+	pinGui.Enabled = false
+	pinGui.Adornee = pinPart
+	pinGui.Parent = pinPart
+	pinImage = Instance.new("ImageLabel")
+	pinImage.BackgroundTransparency = 1
+	pinImage.Size = UDim2.fromScale(1, 1)
+	pinImage.Image = IconMap.LocationPin or ""
+	pinImage.Parent = pinGui
+	RunService.Heartbeat:Connect(draw)
+end
+
+return GuideLine

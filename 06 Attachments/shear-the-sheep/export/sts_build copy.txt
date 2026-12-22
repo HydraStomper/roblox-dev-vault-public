@@ -1,0 +1,1427 @@
+-- sts_build.luau: assembles the asset library and the world. Loaded after sts_lib.luau.
+-- S.library(group, names)  builds models into ReplicatedStorage.Assets
+-- S.buildSheep(name)       adds tufts, LODs, joints and attributes to a sheep
+-- S.buildWorld(step)       places the farm from world.json, a slice at a time
+local S = _G.STS
+local RS = game:GetService("ReplicatedStorage")
+local CS = game:GetService("CollectionService")
+
+function S.refresh()
+	S.ids = S.json("ids.json")
+	S.idx = S.json("tex_index.json")
+	S.names = S.json("todo.json").assets
+	S.assets = S.folder(RS, "Assets")
+	return true
+end
+
+-- meshes that need better than a bounding box
+S.PRECISE = {}
+function S.tmpl(name)
+	-- a one-part model's mesh template, for placing thousands of light copies with no Model around them
+	local f = S.assets:FindFirstChild(name, true)
+	return f
+end
+
+function S.groupOf(m) return m.group end
+
+function S.buildAll(from, to)
+	S.refresh()
+	local n = 0
+	for i = from, math.min(to, #S.names) do
+		local name = S.names[i]
+		local m = S.json("assets/" .. name .. ".json")
+		local gf = S.folder(S.assets, m.group)
+		if not gf:FindFirstChild(name) then
+			local tint = (m.group == "Tufts" or m.group == "Wool" or name == "Apron") and Color3.new(1, 1, 1) or nil
+			local md = S.model(name, gf, S.ids, S.idx, tint)
+			n += 1
+			if #S.names > 0 then task.wait() end
+		end
+	end
+	return n
+end
+
+local function joint(name, p0, p1, world)
+	local m = Instance.new("Motor6D")
+	m.Name = name
+	m.Part0 = p0
+	m.Part1 = p1
+	m.C0 = p0.CFrame:ToObjectSpace(world)
+	m.C1 = p1.CFrame:ToObjectSpace(world)
+	m.Parent = p0
+	return m
+end
+
+function S.rigSheep(md, m)
+	local root = md.Root
+	local body, head = md.Body, md.Head
+	local function at(k)
+		local v = m.marks[k]
+		return CFrame.new(v[1], v[2], v[3])
+	end
+	joint("RootJoint", root, body, body.CFrame)
+	joint("Neck", body, head, at("Neck"))
+	for _, k in { "LegFL", "LegFR", "LegBL", "LegBR" } do joint(k, body, md[k], at(k)) end
+	joint("EarL", head, md.EarL, at("EarL"))
+	joint("EarR", head, md.EarR, at("EarR"))
+	joint("Tail", body, md.Tail, at("Tail"))
+	joint("EyeL", head, md.EyeL, md.EyeL.CFrame)
+	joint("EyeR", head, md.EyeR, md.EyeR.CFrame)
+	joint("Collar", body, md.Collar, md.Collar.CFrame)
+	joint("Bell", md.Collar, md.Bell, at("Bell"))
+	local ac = Instance.new("AnimationController")
+	ac.Parent = md
+	Instance.new("Animator").Parent = ac
+end
+
+-- Tufts sit in a folder, one MeshPart each, numbered, with Attach = Body or Head. Part.Color is unused:
+-- SurfaceAppearance.Color carries the wool colour times the height shade, so a mutation only has to set that.
+function S.buildSheep(name)
+	S.refresh()
+	local gf = S.folder(S.assets, "Sheep")
+	local md = gf:FindFirstChild(name) or S.model(name, gf, S.ids, S.idx)
+	local m = S.json("assets/" .. name .. ".json")
+	if md:FindFirstChild("Tufts") then return "has tufts" end
+	if not md:FindFirstChildOfClass("AnimationController") then S.rigSheep(md, m) end
+	local skin = m.skin
+	md:SetAttribute("Scale", m.scale)
+	md:SetAttribute("TuftCount", m.tuftCount)
+	md:SetAttribute("WoolColor", Color3.fromHex(m.wool))
+	local tuftTex = S.texId("TuftSet", S.ids, S.idx)
+	local T = Instance.new("Folder")
+	T.Name = "Tufts"
+	local wool = Color3.fromHex(m.wool)
+	local proto = {}
+	for i, nm in m.tuftMeshes do
+		local tm = S.json("assets/" .. nm .. ".json")
+		proto[i] = S.meshPart(tm.parts[1].mesh, S.ids)
+	end
+	for i, r in m.tufts do
+		local p = proto[r[1] + 1]:Clone()
+		p.Name = string.format("Tuft%03d", i)
+		p.Size = Vector3.new(r[10], r[11], r[12])
+		p.CFrame = CFrame.new(r[3], r[4], r[5], r[6], r[7], r[8], r[9])
+		p.CastShadow = true
+		local sa = Instance.new("SurfaceAppearance")
+		sa.ColorMap = tuftTex
+		sa.Color = Color3.new(wool.R * r[13], wool.G * r[13], wool.B * r[13])
+		sa.Parent = p
+		p:SetAttribute("Attach", r[2] == 0 and "Body" or "Head")
+		p:SetAttribute("Shade", r[13])
+		p.Parent = T
+		if i % 60 == 0 then task.wait() end
+	end
+	T.Parent = md
+	local L = Instance.new("Folder")
+	L.Name = "LOD"
+	for _, rec in m.lods do
+		local p = S.place(rec, S.ids, S.idx, L, CFrame.identity)
+		p.Color = Color3.new(1, 1, 1)
+	end
+	L.Parent = md
+	return "built " .. #m.tufts .. " tufts"
+end
+
+-- ---- the world
+local AS = game:GetService("AssetService")
+
+local function invisible(name, size, cf, parent, collide)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Anchored = true
+	p.Transparency = 1
+	p.CanCollide = collide == true
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Parent = parent
+	return p
+end
+S.invisible = invisible
+
+function S.groundTile(t, parent, tex)
+	local id = S.ids[t.mesh]
+	if not id then error("no id for " .. t.name) end
+	local p = AS:CreateMeshPartAsync(Content.fromAssetId(id), { CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition, RenderFidelity = Enum.RenderFidelity.Automatic })
+	p.Name = t.name
+	p.Anchored = true
+	p.Size = Vector3.new(t.size[1], t.size[2], t.size[3])
+	p.CFrame = CFrame.new(t.pos[1], t.pos[2], t.pos[3])
+	p.Color = Color3.new(1, 1, 1)
+	p.Material = Enum.Material.SmoothPlastic
+	p.TextureID = tex
+	p.CanCollide = true
+	p.CanTouch = false
+	p.CanQuery = true
+	p.CastShadow = false
+	p.Parent = parent
+	return p
+end
+
+function S.fence(row, tmpl, parent)
+	local a, b = Vector3.new(row[1], row[2], row[3]), Vector3.new(row[4], row[5], row[6])
+	local dir = (b - a).Unit
+	local back = dir:Cross(Vector3.yAxis).Unit
+	local up = back:Cross(dir).Unit
+	local p = tmpl:Clone()
+	local L = (b - a).Magnitude
+	p.Name = "Fence"
+	p.Size = Vector3.new(tmpl.Size.X * L / 16, tmpl.Size.Y, tmpl.Size.Z)
+	p.CFrame = CFrame.fromMatrix((a + b) / 2 + up * (tmpl.Size.Y / 2 - 0.2), dir, up, back)
+	p.Parent = parent
+	return p
+end
+
+function S.wall(row, parent)
+	local a, b = Vector3.new(row[1], 0, row[2]), Vector3.new(row[3], 0, row[4])
+	local L = (b - a).Magnitude
+	if L < 0.5 then return end
+	return invisible("Wall", Vector3.new(L, 500, 3), CFrame.lookAt((a + b) / 2 + Vector3.new(0, 200, 0), b + Vector3.new(0, 200, 0)) * CFrame.Angles(0, math.pi / 2, 0), parent, true)
+end
+
+S.SINGLE = { Nature = true, Rim = true, Decor = true }
+
+-- One light MeshPart for decoration: no Model around it, so a hundred trees are a hundred parts.
+function S.decor(row, parent)
+	local name, x, y, z, yaw, s, group = row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+	local src = S.assets:FindFirstChild(name, true)
+	if not src then error("no model " .. name) end
+	local part = src:FindFirstChildWhichIsA("MeshPart")
+	local p = part:Clone()
+	p.Size = part.Size * s
+	p.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0) * CFrame.new(0, p.Size.Y / 2 - 0.1, 0)
+	p.CastShadow = string.sub(name, 1, 4) == "Tree" or string.sub(name, 1, 4) == "Rock"
+	if name == "IcePond" then
+		p.TextureID = ""
+		p.Color = Color3.fromRGB(128, 205, 245)
+		p.Reflectance = 0.15
+		p.CastShadow = false
+		p.Size = Vector3.new(p.Size.X, 6, p.Size.Z) -- a thick slab: the ground rises round a pond, and this stops it being buried
+		p.CFrame = CFrame.new(x, y + 0.4, z)
+	elseif name == "Duck" then
+		p.CFrame = CFrame.new(x, math.max(y, 0.2) + p.Size.Y / 2 - 0.35, z) * CFrame.Angles(0, math.rad(yaw), 0)
+	end
+	p.Parent = parent
+	if group == "Nature" and string.sub(name, 1, 4) == "Tree" then
+		invisible("TrunkCollider", Vector3.new(1.8 * s, 24, 1.8 * s), CFrame.new(x, y + 12, z), parent, true)
+	elseif string.sub(name, 1, 4) == "Rock" then
+		p.CanCollide = true
+	end
+	return p
+end
+
+function S.working(row, parent)
+	local name, x, y, z, yaw, s, group, pid, tag = row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9]
+	local src = S.assets:FindFirstChild(name, true)
+	if not src then error("no model " .. name) end
+	local md = src:Clone()
+	md.Name = tag ~= "" and tag or name
+	md:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0))
+	if s ~= 1 then md:ScaleTo(s) end
+	if not (name == "DropPad" or name == "TruckPad" or name == "FarmBridge") then
+		for _, p in md:GetDescendants() do
+			if p:IsA("MeshPart") then p.CanCollide = true end
+		end
+	end
+	md.Parent = parent
+	if name == "DropPad" or name == "TruckPad" then
+		local rim = md:FindFirstChild("Rim")
+		local e = md:GetExtentsSize()
+		local z2 = invisible(name == "DropPad" and "DropZone" or "TruckZone", Vector3.new(e.X, 12, e.Z), md:GetPivot() * CFrame.new(0, 6, 0), md, false)
+		z2.CanTouch = true
+		z2.CanQuery = true
+	end
+	if name == "FarmBridge" then
+		-- the deck mesh is curved, so walkers and wagons use four straight invisible ramps
+		local cf = md:GetPivot()
+		local L, W = 34 * s, 20 * s
+		local H0, H1, H2 = 1.5 * s, 3.3 * s, 3.9 * s
+		local function ramp(x0, h0, x1, h1)
+			local a = cf * Vector3.new(x0, h0, 0)
+			local b = cf * Vector3.new(x1, h1, 0)
+			local dir = (b - a).Unit
+			local back = dir:Cross((cf * Vector3.zAxis - cf.Position):Cross(dir)).Unit
+			local right = cf:VectorToWorldSpace(Vector3.zAxis)
+			local up = right:Cross(dir).Unit
+			invisible("DeckCollider", Vector3.new((b - a).Magnitude, 1, W), CFrame.fromMatrix((a + b) / 2 - up * 0.5, dir, up, right), md, true)
+		end
+		ramp(-L / 2 - 4, -0.4, -L / 4, H1)
+		ramp(-L / 4, H1, 0, H2)
+		ramp(0, H2, L / 4, H1)
+		ramp(L / 4, H1, L / 2 + 4, -0.4)
+	end
+	return md
+end
+
+S.NEXT = { [2] = "Sheep_Puffball", [3] = "Sheep_CottonRam", [4] = "Sheep_BigFluff", [5] = "Sheep_CloudSheep", [6] = "Sheep_HugeWoolly", [7] = "Sheep_YetiSheep", [8] = "Sheep_GoldenGiant" }
+
+function S.pastureFolder(farm, b)
+	local nm = "Pasture" .. b.id .. "_" .. b.name
+	local f = farm:FindFirstChild(nm)
+	if f then return f end
+	f = Instance.new("Folder")
+	f.Name = nm
+	f:SetAttribute("PastureId", b.id)
+	f:SetAttribute("DisplayName", b.name)
+	S.folder(f, "Working")
+	S.folder(f, "Nature")
+	local cx, cz = (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2
+	local zone = invisible("SheepZone", Vector3.new(b.x1 - b.x0, 400, b.z1 - b.z0), CFrame.new(cx, b.y + 100, cz), f, false)
+	zone.CanQuery = true
+	zone:SetAttribute("PastureId", b.id)
+	CS:AddTag(zone, "SheepZone")
+	f.Parent = farm
+	return f
+end
+
+function S.gate(g, farm, tmpl)
+	local b = S.world.bounds[g.b]
+	local pf = S.pastureFolder(farm, S.world.bounds[g.a])
+	local md = tmpl:Clone()
+	md.Name = "Gate" .. g.a .. "To" .. g.b
+	md:SetAttribute("FromPasture", g.a)
+	md:SetAttribute("ToPasture", g.b)
+	local base = CFrame.new(g.pos[1], g.pos[2], g.pos[3]) * CFrame.Angles(0, math.rad(g.yaw), 0)
+	md:PivotTo(base)
+	for _, nm in { "Frame", "GateL", "GateR" } do
+		local p = md:FindFirstChild(nm)
+		if p then p.CanCollide = nm ~= "Frame" end
+	end
+	-- a flat face for the counter sign, on the board
+	local mark = md.Root:FindFirstChild("Sign")
+	local face = invisible("SignFace", Vector3.new(17, 4.4, 0.2), CFrame.new(mark.WorldPosition) * base.Rotation * CFrame.new(0, 0, -0.1), md, false)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Counter"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Parent = face
+	local t = Instance.new("TextLabel")
+	t.Name = "Text"
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(90, 56, 36)
+	t.Text = "Shear 100 more sheep!"
+	t.Parent = gui
+	local blocker = invisible("GateBlocker", Vector3.new(26, 60, 3), base * CFrame.new(0, 26, 0), md, true)
+	CS:AddTag(blocker, "GateBlocker")
+	md.Parent = S.folder(pf, "Gates")
+	return md
+end
+
+function S.preview(g, farm)
+	local name = S.NEXT[g.b]
+	local src = S.assets.Sheep:FindFirstChild(name)
+	if not src or not src:FindFirstChild("Tufts") then return end
+	local md = src:Clone()
+	md.Name = "NextSheep"
+	for _, l in { "LOD" } do
+		local x = md:FindFirstChild(l)
+		if x then x:Destroy() end
+	end
+	local pos = Vector3.new(g.pos[1], g.pos[2], g.pos[3])
+	local b = S.world.bounds[g.b]
+	local c = Vector3.new((b.x0 + b.x1) / 2, pos.Y, (b.z0 + b.z1) / 2)
+	local into = (c - pos)
+	if math.abs(into.X) > math.abs(into.Z) then into = Vector3.new(math.sign(into.X), 0, 0) else into = Vector3.new(0, 0, math.sign(into.Z)) end
+	local e = md:GetExtentsSize().Magnitude
+	local side = into:Cross(Vector3.yAxis)
+	local p = pos + into * (e * 0.55 + 10) + side * (e * 0.6 + 24)
+	local q = pos + into * (e * 0.55 + 10) - side * (e * 0.6 + 24)
+	for _, row in S.world.props do
+		if row[9] == "Press" .. g.b then
+			local press = Vector3.new(row[2], pos.Y, row[4])
+			if (q - press).Magnitude > (p - press).Magnitude then p = q end -- stand on the far side from the press
+		end
+	end
+	md:PivotTo(CFrame.lookAt(p + Vector3.new(0, S.groundY(p), 0), pos + Vector3.new(0, S.groundY(p), 0)))
+	md.Parent = S.pastureFolder(farm, b)
+	return md
+end
+
+function S.groundY(p)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Farm.Ground }
+	local r = workspace:Raycast(Vector3.new(p.X, 400, p.Z), Vector3.new(0, -800, 0), params)
+	return r and (r.Position.Y - p.Y) or 0
+end
+
+function S.spawns(farm)
+	for id, list in S.world.spots do
+		local b = S.world.bounds[tonumber(id)]
+		local f = S.pastureFolder(farm, b)
+		if not f:FindFirstChild("SheepSpawns") then
+			local c = invisible("SheepSpawns", Vector3.new(1, 1, 1), CFrame.new((b.x0 + b.x1) / 2, b.y + 10, (b.z0 + b.z1) / 2), f, false)
+			for i, q in list do
+				local a = Instance.new("Attachment")
+				a.Name = string.format("Spawn%03d", i)
+				a.Parent = c
+				a.WorldPosition = Vector3.new(q[1], q[2], q[3])
+			end
+		end
+	end
+end
+
+function S.lighting()
+	local L = game.Lighting
+	L.Brightness = 2.4
+	L.ClockTime = 13.2
+	L.GeographicLatitude = 34
+	L.Ambient = Color3.fromRGB(108, 112, 138)
+	L.OutdoorAmbient = Color3.fromRGB(150, 156, 178)
+	L.ColorShift_Top = Color3.fromRGB(255, 244, 226)
+	L.EnvironmentDiffuseScale = 0.4
+	L.EnvironmentSpecularScale = 0.15
+	L.ShadowSoftness = 0.35
+	L.GlobalShadows = true
+	local at = L:FindFirstChildOfClass("Atmosphere")
+	if at then
+		at.Density = 0.22
+		at.Offset = 0.1
+		at.Color = Color3.fromRGB(205, 226, 245)
+		at.Decay = Color3.fromRGB(190, 200, 235)
+		at.Glare = 0
+		at.Haze = 1
+	end
+	local b = L:FindFirstChildOfClass("BloomEffect")
+	if b then
+		b.Intensity = 0.25
+		b.Size = 18
+		b.Threshold = 1.6
+	end
+	local d = L:FindFirstChildOfClass("DepthOfFieldEffect")
+	if d then d.Enabled = false end
+	local r = L:FindFirstChildOfClass("SunRaysEffect")
+	if r then r.Enabled = false end
+	local cl = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	cl.Cover = 0.5
+	cl.Density = 0.55
+	cl.Color = Color3.fromRGB(255, 255, 255)
+	cl.Parent = workspace.Terrain
+	local c = L:FindFirstChild("Grade") or Instance.new("ColorCorrectionEffect")
+	c.Name = "Grade"
+	c.Saturation = 0.12
+	c.Contrast = 0.04
+	c.Brightness = 0.01
+	c.Parent = L
+end
+
+function S.signFace(md, base, markName, size, text, name, color)
+	local mark = md.Root:FindFirstChild(markName)
+	local face = S.invisible(name, size, CFrame.new(mark.WorldPosition) * base.Rotation * CFrame.new(0, 0, -0.12), md, false)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Text"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 36
+	gui.LightInfluence = 0
+	gui.Parent = face
+	local t = Instance.new("TextLabel")
+	t.Name = "Label"
+	t.Size = UDim2.fromScale(0.92, 0.84)
+	t.Position = UDim2.fromScale(0.04, 0.08)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = color or Color3.fromRGB(90, 56, 36)
+	t.Text = text
+	t.Parent = gui
+	return face
+end
+
+function S.glowRim(md, color)
+	local r = md:FindFirstChild("Rim")
+	if r then
+		r.TextureID = ""
+		r.Material = Enum.Material.Neon
+		r.Color = color
+		r.CastShadow = false
+	end
+end
+
+S.BOARDS = {
+	BoardFastest = { title = "FASTEST CLEARS", stat = "FastestClear" },
+	BoardSheep = { title = "SHEEP SHEARED", stat = "SheepSheared" },
+	BoardWins = { title = "WINS", stat = "Wins" },
+}
+
+-- A leaderboard face: title and ten rows. Rows hold placeholders until Phase 3 fills them.
+function S.leaderPanel(md, base, info)
+	local mark = md.Root:FindFirstChild("Panel")
+	local face = S.invisible("Rows", Vector3.new(15.4, 19.2, 0.2), CFrame.new(mark.WorldPosition) * base.Rotation * CFrame.new(0, 0, -0.12), md, false)
+	face:SetAttribute("Stat", info.stat)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Board"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 36
+	gui.LightInfluence = 0
+	gui.Parent = face
+	local function text(name, parent, x, y, w, h, value, align, color)
+		local t = Instance.new("TextLabel")
+		t.Name = name
+		t.Position = UDim2.fromScale(x, y)
+		t.Size = UDim2.fromScale(w, h)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.TextXAlignment = align or Enum.TextXAlignment.Center
+		t.TextColor3 = color or Color3.fromRGB(90, 56, 36)
+		t.Text = value
+		t.Parent = parent
+		return t
+	end
+	text("Title", gui, 0.05, 0.02, 0.9, 0.12, info.title)
+	for i = 1, 10 do
+		local r = Instance.new("Frame")
+		r.Name = string.format("Row%02d", i)
+		r.Position = UDim2.fromScale(0.04, 0.155 + (i - 1) * 0.083)
+		r.Size = UDim2.fromScale(0.92, 0.075)
+		r.BackgroundColor3 = Color3.fromRGB(90, 56, 36)
+		r.BackgroundTransparency = i % 2 == 1 and 0.88 or 0.94
+		r.BorderSizePixel = 0
+		r.Parent = gui
+		text("Rank", r, 0.02, 0.12, 0.12, 0.76, tostring(i))
+		text("Name", r, 0.16, 0.12, 0.54, 0.76, "---", Enum.TextXAlignment.Left)
+		text("Value", r, 0.70, 0.12, 0.28, 0.76, "---", Enum.TextXAlignment.Right)
+	end
+	return face
+end
+
+function S.buildLobby()
+	S.refresh()
+	local L = S.json("lobby.json")
+	local bp = workspace:FindFirstChild("Baseplate")
+	if bp then bp:Destroy() end
+	local old = workspace:FindFirstChild("Lobby")
+	if old then
+		for _, d in old:GetDescendants() do
+			if d:IsA("SpawnLocation") then d.Parent = workspace end
+		end
+		old:Destroy()
+	end
+	local root = S.folder(workspace, "Lobby")
+	local tex = S.texId("GroundPaint", S.ids, S.idx)
+	local gm = S.groundTile(L.ground, root, tex)
+	gm.CanCollide = false -- one big mesh gets coarse collision, and the yard is flat and walled, so a plain floor is exact
+	S.invisible("Floor", Vector3.new(124, 4, 130), CFrame.new(0, -1.7, 0), root, true)
+	local work, nat, fen, bounds = S.folder(root, "Stations"), S.folder(root, "Nature"), S.folder(root, "Fences"), S.folder(root, "Bounds")
+	for i, row in L.props do
+		if S.SINGLE[row[7]] then
+			S.decor(row, nat)
+		else
+			local md = S.working(row, work)
+			local base = md:GetPivot()
+			if row[1] == "QueuePad" then
+				S.glowRim(md, Color3.fromRGB(92, 225, 255))
+				S.signFace(md, base, "Board", Vector3.new(7.2, 3.2, 0.2), "0/4", "CountSign")
+				local z = S.invisible("QueueZone", Vector3.new(18, 12, 18), base * CFrame.new(0, 6, 0), md, false)
+				z.CanTouch = true
+				z.CanQuery = true
+				md:SetAttribute("PadId", tonumber(string.sub(md.Name, -1)))
+				game:GetService("CollectionService"):AddTag(md, "QueuePad")
+			elseif row[1] == "ClassStand" then
+				-- its base was exported 3.8 studs above its pivot
+				md:PivotTo(base * CFrame.new(0, -3.7, 0))
+			elseif row[1] == "GemPerksBoard" then
+				S.signFace(md, base, "Panel", Vector3.new(16, 8, 0.2), "GEM PERKS", "Title")
+			elseif row[1] == "LeaderboardBoard" then
+				S.signFace(md, base, "Panel", Vector3.new(16, 8, 0.2), "BADGES", "Title")
+			elseif row[1] == "LeaderStand" then
+				S.leaderPanel(md, base, S.BOARDS[row[9]])
+			end
+		end
+		if i % 20 == 0 then task.wait() end
+	end
+	local fm = S.assets.Farm.Fence:FindFirstChildWhichIsA("MeshPart")
+	for _, r in L.fences do S.fence(r, fm, fen) end
+	for _, w in { { -60, 64, 60, 64 }, { 60, 64, 60, -64 }, { 60, -64, -60, -64 }, { -60, -64, -60, 64 } } do S.wall(w, bounds) end
+	local sp = workspace:FindFirstChildOfClass("SpawnLocation")
+	if sp then
+		sp.Size = Vector3.new(20, 1, 20)
+		sp.CFrame = CFrame.new(L.spawn[1], L.spawn[2], L.spawn[3])
+		sp.Transparency = 1
+		sp.CanCollide = false
+		sp.Neutral = true
+		sp.Duration = 0
+		for _, c in sp:GetChildren() do c:Destroy() end
+		sp.Parent = root
+	end
+	return "lobby parts=" .. #root:GetDescendants()
+end
+
+-- The VIP corner: south-west of the yard, its gap looking across the yard. Only VIPs pass the invisible GateBlock (LobbyUI switches it).
+S.VIP_AT = Vector3.new(-44, 0.12, 42)
+S.VIP_FACE = Vector3.new(-6, 0.12, 12)
+S.VIP_SCALE = 0.8
+function S.vipCorner()
+	S.refresh()
+	local lib = S.assets.Lobby
+	for _, n in { "VIPDeck", "VIPArch", "VIPStatue", "VIPSofa" } do
+		if not lib:FindFirstChild(n) then S.model(n, lib, S.ids, S.idx) end
+	end
+	local old = workspace.Lobby:FindFirstChild("VIPCorner")
+	if old then old:Destroy() end
+	local root = S.folder(workspace.Lobby, "VIPCorner")
+	local base = CFrame.lookAt(S.VIP_AT, S.VIP_FACE)
+	local R = 6.4 * 2.6
+	local deckRoot = root
+	local function put(name, tag, cf)
+		local md = lib[name]:Clone()
+		md.Name = tag
+		md:PivotTo(cf)
+		for _, p in md:GetDescendants() do
+			if p:IsA("BasePart") then p.CanCollide = false end
+		end
+		md.Parent = root
+		return md
+	end
+	-- flowers and grass under the deck go
+	local cut = 0
+	for _, p in workspace.Lobby.Nature:GetChildren() do
+		if p:IsA("BasePart") and p.Name ~= "TrunkCollider" and string.sub(p.Name, 1, 4) ~= "Tree" then
+			local d = p.Position - S.VIP_AT
+			if math.sqrt(d.X ^ 2 + d.Z ^ 2) < R + 4 then
+				p:Destroy()
+				cut += 1
+			end
+		end
+	end
+	local deck = put("VIPDeck", "VIPDeck", base)
+	local floor = S.invisible("DeckFloor", Vector3.new(1, R * 2, R * 2), CFrame.new(S.VIP_AT + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), deck, true)
+	floor.Shape = Enum.PartType.Cylinder
+	local n = 18
+	for i = 0, n - 1 do
+		local q = math.rad(24 + (312 / n) * (i + 0.5))
+		S.invisible("Rail", Vector3.new(2 * R * math.sin(math.rad(312 / n / 2)) + 1, 9, 1), base * CFrame.Angles(0, q, 0) * CFrame.new(0, 4.5, -R), deck, true)
+	end
+	local archAt = base * CFrame.new(0, 0, -R * 0.93)
+	local arch = put("VIPArch", "VIPArch", archAt)
+	S.signFace(arch, arch:GetPivot(), "Board", Vector3.new(12, 3.2, 0.2), "VIP", "Title", Color3.fromRGB(255, 214, 80))
+	for _, s in { -1, 1 } do S.invisible("PostCollider", Vector3.new(2.2, 14, 2.2), archAt * CFrame.new(s * 6, 7, 0), arch, true) end
+	local gate = Instance.new("Model")
+	gate.Name = "VIPGate"
+	gate.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	gate.Parent = root
+	S.invisible("GateBlock", Vector3.new(11, 12, 1.2), archAt * CFrame.new(0, 6, 0), gate, true)
+	local spot = S.invisible("PromptSpot", Vector3.new(1, 1, 1), archAt * CFrame.new(0, 3.2, -2), gate, false)
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "VIPPrompt"
+	pr.ActionText = "Get VIP"
+	pr.ObjectText = "VIP Corner"
+	pr.MaxActivationDistance = 14
+	pr.RequiresLineOfSight = false
+	pr.Parent = spot
+	local statue = put("VIPStatue", "VIPStatue", base * CFrame.new(0, 0.7, 4))
+	S.invisible("StatueCollider", Vector3.new(9, 10, 9), statue:GetPivot() * CFrame.new(0, 5, 0), statue, true)
+	for i, q in { 62, -62 } do
+		local a = math.rad(q)
+		local at = base * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.7, -11.5)
+		local sofa = put("VIPSofa", "VIPSofa" .. i, CFrame.lookAt(at.Position, S.VIP_AT + Vector3.new(0, 0.7, 0)))
+		local cf = sofa:GetPivot()
+		S.invisible("SofaCollider", Vector3.new(9.2, 2, 3.8), cf * CFrame.new(0, 1, 0), sofa, true)
+		for _, m in { "Seat1", "Seat2" } do
+			local s = Instance.new("Seat")
+			s.Name = m
+			s.Size = Vector3.new(3, 0.4, 2.6)
+			s.Transparency = 1
+			s.Anchored = true
+			s.CanCollide = false
+			s.CFrame = CFrame.new(sofa.Root[m].WorldPosition) * cf.Rotation
+			s.Parent = sofa
+		end
+	end
+	-- the compact lobby: the whole corner shrinks about its middle
+	local all = Instance.new("Model")
+	all.Name = "VIPCorner"
+	for _, c in root:GetChildren() do c.Parent = all end
+	all.WorldPivot = CFrame.new(S.VIP_AT)
+	all.Parent = workspace.Lobby
+	root:Destroy()
+	all:ScaleTo(S.VIP_SCALE)
+	local _ = deckRoot
+	return "vip corner, cut " .. cut .. " patches"
+end
+
+-- ---- the farm
+function S.farmGround()
+	S.refresh()
+	S.world = S.json("world.json")
+	local bp = workspace:FindFirstChild("Baseplate")
+	if bp then bp:Destroy() end
+	local farm = S.folder(workspace, "Farm")
+	local g = S.folder(farm, "Ground")
+	local tex = S.texId("GroundPaint", S.ids, S.idx)
+	S.fg = { done = 0, total = #S.world.tiles, running = true }
+	task.spawn(function()
+		for i, t in S.world.tiles do
+			if not g:FindFirstChild(t.name) then
+				local ok, e = pcall(S.groundTile, t, g, tex)
+				if not ok then S.fg.err = t.name .. ": " .. tostring(e) end
+			end
+			S.fg.done = i
+			task.wait(0.03)
+		end
+		S.fg.running = false
+	end)
+end
+
+function S.farmRest()
+	local w = S.world
+	local farm = workspace.Farm
+	S.fr = { stage = "pastures", running = true }
+	local B = S.folder(farm, "Bounds")
+	for _, b in w.bounds do S.pastureFolder(farm, b) end
+	for _, r in w.walls do S.wall(r, B) end
+	S.spawns(farm)
+	S.fr.stage = "fences"
+	local fm = S.assets.Farm.Fence:FindFirstChildWhichIsA("MeshPart")
+	local F = S.folder(farm, "Fences")
+	for i, r in w.fences do
+		S.fence(r, fm, F)
+		if i % 40 == 0 then task.wait() end
+	end
+	S.fr.stage = "props"
+	for i, row in w.props do
+		local b = w.bounds[row[8]]
+		local pf = S.pastureFolder(farm, b)
+		if S.SINGLE[row[7]] then
+			S.decor(row, pf.Nature)
+		else
+			local md = S.working(row, pf.Working)
+			if row[1] == "DropPad" then S.glowRim(md, Color3.fromRGB(255, 214, 92)) end
+			if row[1] == "TruckPad" then S.glowRim(md, Color3.fromRGB(255, 214, 92)) end
+		end
+		S.fr.i = i
+		if i % 12 == 0 then task.wait() end
+	end
+	S.fr.stage = "water"
+	if w.water then
+		local src = S.meshPart(w.water.mesh, S.ids)
+		local p = src:Clone()
+		p.Name = "Stream"
+		p.Size = Vector3.new(w.water.size[1], w.water.size[2], w.water.size[3])
+		p.CFrame = CFrame.new(w.water.pos[1], w.water.pos[2], w.water.pos[3])
+		p.CastShadow = false
+		p.Parent = S.pastureFolder(farm, w.bounds[3]).Nature
+	end
+	S.fr.stage = "gates"
+	for _, g in w.gates do
+		local tmpl = S.assets.Buildings.Gate
+		S.gate(g, farm, tmpl)
+		task.wait()
+	end
+	local sp = workspace:FindFirstChildOfClass("SpawnLocation")
+	if sp then
+		sp.Size = Vector3.new(20, 1, 20)
+		sp.CFrame = CFrame.new(w.spawn[1], w.spawn[2], w.spawn[3]) * CFrame.Angles(0, math.rad(-90), 0)
+		sp.Transparency = 1
+		sp.CanCollide = false
+		sp.Neutral = true
+		sp.Duration = 0
+		for _, c in sp:GetChildren() do c:Destroy() end
+		sp.Parent = farm
+	end
+	workspace.StreamingEnabled = true
+	S.fr.stage = "done"
+	S.fr.running = false
+end
+
+-- ---- game-ready assets
+-- A plain Weld with its offset stored. A WeldConstraint re-measures when it activates, and an accessory's Handle has moved by then.
+local function weld(a, b)
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1 = a, b
+	w.C0 = a.CFrame:ToObjectSpace(b.CFrame)
+	w.Parent = a
+end
+
+local function free(p)
+	p.Anchored = false
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Massless = true
+end
+
+local function handleAt(world, size)
+	local h = Instance.new("Part")
+	h.Name = "Handle"
+	h.Size = size or Vector3.new(0.6, 0.6, 0.6)
+	h.Transparency = 1
+	h.CFrame = world
+	h.CanCollide = false
+	h.CanTouch = false
+	h.CanQuery = false
+	h.Massless = true
+	return h
+end
+
+-- Tools: a Handle at the grip, the blades on Motor6Ds at the pivot so Phase 3 can snip them.
+S.TOOLSCALE = 0.72
+-- Tool.Grip is the inverse of the hand-to-handle offset, so a positive X angle tips a point-up tool forward.
+S.GRIP = {
+	RustyScissors = CFrame.Angles(math.rad(62), 0, 0), SteelShears = CFrame.Angles(math.rad(62), 0, 0), BigShears = CFrame.Angles(math.rad(62), 0, 0),
+	ElectricClipper = CFrame.Angles(math.rad(70), 0, 0), TurboClipper = CFrame.Angles(math.rad(70), 0, 0), GoldenClipper = CFrame.Angles(math.rad(70), 0, 0),
+	WoolVacuum = CFrame.Angles(0, math.pi, 0), FluffBomb = CFrame.identity,
+}
+function S.makeTool(md)
+	local name = md.Name
+	local c = md:Clone()
+	c:ScaleTo(S.TOOLSCALE)
+	local grip = c.Root:FindFirstChild("Grip")
+	local h = handleAt(CFrame.new(grip.WorldPosition))
+	local tool = Instance.new("Tool")
+	tool.Name = name
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool.Grip = S.GRIP[name] or CFrame.identity
+	h.Parent = tool
+	local pivot = c.Root:FindFirstChild("Pivot")
+	for _, p in c:GetChildren() do
+		if p:IsA("MeshPart") then
+			free(p)
+			p.Parent = tool
+			if pivot and (p.Name == "BladeA" or p.Name == "BladeB") then
+				local m = Instance.new("Motor6D")
+				m.Name = "Snip" .. string.sub(p.Name, -1)
+				m.Part0, m.Part1 = h, p
+				local at = CFrame.new(pivot.WorldPosition)
+				m.C0, m.C1 = h.CFrame:ToObjectSpace(at), p.CFrame:ToObjectSpace(at)
+				m.Parent = h
+			elseif p.Name == "Cutter" then
+				local m = Instance.new("Motor6D")
+				m.Name = "Buzz"
+				m.Part0, m.Part1 = h, p
+				m.C0, m.C1 = h.CFrame:ToObjectSpace(p.CFrame), CFrame.identity
+				m.Parent = h
+			else
+				weld(h, p)
+			end
+		end
+	end
+	for _, at in c.Root:GetChildren() do
+		if at:IsA("Attachment") and at.Name ~= "Grip" then
+			local a = Instance.new("Attachment")
+			a.Name = at.Name
+			a.Parent = h
+			a.WorldPosition = at.WorldPosition
+		end
+	end
+	c:Destroy()
+	return tool
+end
+
+-- Every carrier is one mesh, so the mesh is the accessory's Handle. Extra welded parts do not stay on an accessory.
+S.CARRIERSCALE = 0.72
+function S.makeCarrier(md)
+	local c = md:Clone()
+	c:ScaleTo(S.CARRIERSCALE)
+	local src = c:FindFirstChildWhichIsA("MeshPart")
+	local back, pile = c.Root.Back.WorldPosition, c.Root.Pile.WorldPosition
+	local part = src:Clone()
+	free(part)
+	part.Name = "Handle"
+	local acc = Instance.new("Accessory")
+	acc.Name = md.Name
+	acc.AccessoryType = Enum.AccessoryType.Back
+	part.Parent = acc
+	local a = Instance.new("Attachment")
+	a.Name = "BodyBackAttachment"
+	a.Position = part.CFrame:PointToObjectSpace(back)
+	a.Parent = part
+	local p2 = Instance.new("Attachment")
+	p2.Name = "Pile"
+	p2.Position = part.CFrame:PointToObjectSpace(pile)
+	p2.Parent = part
+	c:Destroy()
+	return acc
+end
+
+S.HATSCALE = 0.60
+-- axis: where the head's centre line sits from the mesh's box centre, in studs at model size. A brim or a bill moves that box.
+-- The turn fronts the hat: Blender's front lands on +Z in the mesh and a head looks along -Z.
+function S.hatAt(part, axis)
+	local k = S.HATSCALE
+	return CFrame.new(-(axis and axis[1] or 0) * k, -part.Size.Y / 2 + 0.55, -(axis and axis[2] or 0) * k) * S.TURN
+end
+S.HAT_AXIS = { HatSpeedyShearer = { 0, 0.47 } }
+
+function S.makeHat(name, axis)
+	local src = S.assets.Outfits:FindFirstChild(name)
+	local part = src:FindFirstChildWhichIsA("MeshPart"):Clone()
+	free(part)
+	part.Name = "Handle"
+	part.Size = part.Size * S.HATSCALE
+	part.CFrame = CFrame.identity
+	local acc = Instance.new("Accessory")
+	acc.Name = name
+	acc.AccessoryType = Enum.AccessoryType.Hat
+	part.Parent = acc
+	local a = Instance.new("Attachment")
+	a.Name = "HatAttachment"
+	a.CFrame = S.hatAt(part, axis or S.HAT_AXIS[name])
+	a.Parent = part
+	return acc
+end
+
+-- The looks Robux buys. Hats in both places, class outfits in the lobby too, grey paint maps in the run.
+S.COSMETIC_HATS = { "HatVIP", "HatCowboy", "HatDaisy", "HatBeanie", "HatCap", "HatSheep" }
+S.PAINT_MODELS = { "RustyScissors", "SteelShears", "BigShears", "ElectricClipper", "TurboClipper", "GoldenClipper", "WheelbarrowCart", "PonyCart", "FarmTractor", "FluffTruck", "BigBaleHauler", "CloudBlimpBasket" }
+function S.cosmetics(place)
+	S.refresh()
+	local O = S.folder(S.assets, "Outfits")
+	local function need(name, tint)
+		if not O:FindFirstChild(name) then S.model(name, O, S.ids, S.idx, tint) end
+	end
+	local H = S.folder(S.assets, "CosmeticHats")
+	for _, name in S.COSMETIC_HATS do
+		need(name)
+		local old = H:FindFirstChild(name)
+		if old then old:Destroy() end
+		S.makeHat(name, S.json("assets/" .. name .. ".json").axis).Parent = H
+	end
+	local C = S.folder(S.assets, "ClassOutfits")
+	need("Apron", Color3.new(1, 1, 1))
+	for _, c in S.CLASSES do
+		local f = S.folder(C, c[1])
+		need("Hat" .. c[1])
+		if not f:FindFirstChild("Hat" .. c[1]) then S.makeHat("Hat" .. c[1]).Parent = f end
+		if not f:FindFirstChild("Apron") then S.makeApron(c[2]).Parent = f end
+		f:SetAttribute("ApronColor", Color3.fromHex(c[2]))
+		local h = f["Hat" .. c[1]].Handle
+		h.HatAttachment.CFrame = S.hatAt(h, S.HAT_AXIS["Hat" .. c[1]])
+	end
+	if place == "lobby" then
+		O:Destroy()
+	else
+		local P = S.folder(S.assets, "PaintMaps")
+		for _, name in S.PAINT_MODELS do
+			local sa = P:FindFirstChild(name) or Instance.new("SurfaceAppearance")
+			sa.Name = name
+			sa.ColorMap = S.texId(name .. "_Paint", S.ids, S.idx)
+			sa.Color = Color3.new(1, 1, 1)
+			sa.Parent = P
+		end
+	end
+	return "hats=" .. #H:GetChildren() .. " classes=" .. #C:GetChildren()
+end
+
+function S.makeApron(colorHex)
+	local src = S.assets.Outfits:FindFirstChild("Apron")
+	local part = src:FindFirstChildWhichIsA("MeshPart"):Clone()
+	free(part)
+	part.Name = "Handle"
+	part.Size = part.Size * 0.56
+	part.CFrame = CFrame.identity
+	local sa = part:FindFirstChildOfClass("SurfaceAppearance")
+	if sa then sa.Color = Color3.fromHex(colorHex) end
+	local acc = Instance.new("Accessory")
+	acc.Name = "Apron"
+	acc.AccessoryType = Enum.AccessoryType.Front
+	part.Parent = acc
+	local a = Instance.new("Attachment")
+	a.Name = "BodyFrontAttachment"
+	a.CFrame = CFrame.new(0, 0.05, -0.12) * CFrame.Angles(0, math.pi, 0)
+	a.Parent = part
+	return acc
+end
+
+S.CLASSES = { { "Farmhand", "#8BC34A" }, { "Shepherd", "#3F8F3C" }, { "WoolTrader", "#7E4A2C" }, { "SpeedyShearer", "#2F7DE1" }, { "FluffHunter", "#7B35C4" }, { "MasterShearer", "#D5392F" }, { "GoldenFleece", "#FFB81F" } }
+
+function S.gameReady()
+	local out = {}
+	local T = S.folder(S.assets, "GameTools")
+	for _, md in S.assets.Tools:GetChildren() do
+		if not T:FindFirstChild(md.Name) then S.makeTool(md).Parent = T end
+	end
+	local C = S.folder(S.assets, "GameCarriers")
+	for _, md in S.assets.Carriers:GetChildren() do
+		if not C:FindFirstChild(md.Name) then S.makeCarrier(md).Parent = C end
+	end
+	local O = S.folder(S.assets, "ClassOutfits")
+	for _, c in S.CLASSES do
+		local f = S.folder(O, c[1])
+		if not f:FindFirstChild("Hat" .. c[1]) then
+			S.makeHat("Hat" .. c[1]).Parent = f
+			S.makeApron(c[2]).Parent = f
+		end
+		f:SetAttribute("ApronColor", Color3.fromHex(c[2]))
+	end
+	for _, md in S.assets.Wagons:GetChildren() do
+		for _, at in md.Root:GetChildren() do
+			if at:IsA("Attachment") and string.sub(at.Name, 1, 4) == "Seat" and not md:FindFirstChild(at.Name) then
+				local s = Instance.new(at.Name == "Seat1" and "VehicleSeat" or "Seat")
+				s.Name = at.Name
+				s.Size = Vector3.new(3, 0.5, 3)
+				s.Transparency = 1
+				s.CanCollide = false
+				s.Anchored = true
+				s.CFrame = CFrame.new(at.WorldPosition + Vector3.new(0, 0.3, 0)) * S.TURN
+				s.Parent = md
+			end
+		end
+	end
+	return "tools=" .. #T:GetChildren() .. " carriers=" .. #C:GetChildren() .. " outfits=" .. #O:GetChildren()
+end
+
+function S.mutationModule()
+	local m = game.ReplicatedStorage:FindFirstChild("Mutations") or Instance.new("ModuleScript")
+	m.Name = "Mutations"
+	m.Source = [[--!strict
+-- Wool colours and effects for mutated sheep, all from Config.Mutations. Tufts are tinted through SurfaceAppearance.Color, so one texture covers every mutation.
+-- Mutations.Apply(sheepModel, "Pink") recolours its tufts and starts what floats off it. Only full sheep near the player have effects.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local IconMap = require(Shared:WaitForChild("IconMap"))
+local Mutations = {}
+
+Mutations.Colors = {} :: { [string]: { Color3 } }
+Mutations.Fx = {} :: { [string]: any }
+for i, m in Config.Mutations do
+	if i > 1 then
+		Mutations.Colors[m.id] = m.colors
+		Mutations.Fx[m.id] = m.fx
+	end
+end
+
+local function tint(c: Color3, shade: number): Color3
+	return Color3.new(c.R * shade, c.G * shade, c.B * shade)
+end
+
+local function sequence(list: { Color3 }): ColorSequence
+	if #list == 1 then return ColorSequence.new(list[1]) end
+	local keys = {}
+	for i, c in list do table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#list - 1), c)) end
+	return ColorSequence.new(keys)
+end
+
+local function effect(sheep: Model, mutation: string?)
+	local body = sheep:FindFirstChild("Body") :: BasePart?
+	if not body then return end
+	local old = body:FindFirstChild("MutationFx")
+	if old then old:Destroy() end
+	local light = body:FindFirstChild("MutationLight")
+	if light then light:Destroy() end
+	local fx = mutation and Mutations.Fx[mutation]
+	if not fx then return end
+	local scale = (sheep:GetAttribute("Scale") or 1) :: number
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "MutationFx"
+	e.Texture = IconMap[fx.tex] or ""
+	local list = Mutations.Colors[mutation :: string]
+	e.Color = if fx.rainbow then sequence(list) else ColorSequence.new(fx.color or list[1])
+	e.Rate = fx.rate
+	e.Lifetime = NumberRange.new(1, 1.8)
+	e.Speed = NumberRange.new(math.abs(fx.speed) * 0.7, math.abs(fx.speed))
+	e.EmissionDirection = if fx.speed < 0 then Enum.NormalId.Bottom else Enum.NormalId.Top
+	e.SpreadAngle = Vector2.new(40, 40)
+	e.Size = NumberSequence.new(fx.size * math.max(scale ^ 0.5, 1), 0)
+	e.Transparency = NumberSequence.new(0.1, 0.9)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-120, 120)
+	e.LightInfluence = 0
+	e.Parent = body
+	if fx.light then
+		local l = Instance.new("PointLight")
+		l.Name = "MutationLight"
+		l.Color = list[1]
+		l.Range = 10 + scale * 4
+		l.Brightness = 1.2
+		l.Parent = body
+	end
+end
+
+function Mutations.Apply(sheep: Model, mutation: string?)
+	local tufts = sheep:FindFirstChild("Tufts")
+	if not tufts then return end
+	local base = sheep:GetAttribute("WoolColor") :: Color3
+	local list = mutation and Mutations.Colors[mutation] or { base }
+	for i, part in tufts:GetChildren() do
+		local sa = part:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then
+			local shade = (part:GetAttribute("Shade") :: number?) or 1
+			sa.Color = tint(list[(i - 1) % #list + 1], shade)
+		end
+	end
+	effect(sheep, mutation)
+end
+
+return Mutations
+]]
+	m.Parent = game.ReplicatedStorage
+	return "module ok"
+end
+
+-- The ground tiles' collision has one gap, under the stream in River Field. This invisible slab sits just under the bed, so only the gap feels it.
+function S.holePatch()
+	local g = workspace.Farm.Ground
+	local old = g:FindFirstChild("HolePatch")
+	if old then old:Destroy() end
+	return S.invisible("HolePatch", Vector3.new(60, 2, 80), CFrame.new(714, -2.2, -78), g, true)
+end
+
+-- ---- the Barn in every field. Real walls: the barn's own meshes collide, with a precise shape, so the door is open and the camera stays inside.
+-- x, z, yaw: where it stands and which way its door looks (a model looks down its pivot: yaw 0 is -Z, 180 is +Z, 90 is -X, -90 is +X).
+-- The spots were scanned for flat ground near each press, and each door looks at the middle of its field.
+S.BARNS = { { 168, -60, 0 }, { 342, -52, -90 }, { 776, -124, 90 }, { 1050, -204, 180 }, { 934, -496, -90 }, { 576, -524, -90 }, { 270, -624, 180 }, { 420, -828, 0 } }
+S.TOOLS = { "RustyScissors", "SteelShears", "BigShears", "ElectricClipper", "TurboClipper", "GoldenClipper" }
+S.BASKETS = { "SmallBasket", "BigBasket", "WoolSack", "GiantSack", "MegaBalePack" }
+S.UPGRADES = {
+	{ "Sharpness", "Strength", "Sharpness" }, { "SnipSpeed", "Bolt", "Snip Speed" }, { "CutRadius", "Move", "Cut Radius" },
+	{ "Reach", "Magnet", "Reach" }, { "WalkSpeed", "Wind", "Walk Speed" }, { "BombBlast", "Bomb", "Bomb Blast" },
+}
+
+S.BARN_FLOOR = 4.6 -- the barn's floor above its pivot
+
+function S.barnTemplate()
+	local gf = S.folder(S.assets, "Buildings")
+	local old = gf:FindFirstChild("ToolBarn")
+	if old then old:Destroy() end
+	local md = S.model("ToolBarn", gf, S.ids, S.idx)
+	local spec = S.json("assets/ToolBarn.json")
+	for _, rec in spec.parts do
+		local p = md:FindFirstChild(rec.name)
+		if p and p:IsA("MeshPart") then
+			local exact = AS:CreateMeshPartAsync(Content.fromAssetId(S.ids[rec.mesh]), { CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition, RenderFidelity = Enum.RenderFidelity.Automatic })
+			local tex = p.TextureID -- ApplyMesh clears it
+			p:ApplyMesh(exact)
+			p.TextureID = tex
+			p.CanCollide = true
+		end
+	end
+	return md
+end
+
+local function barnItem(barn, root, mark, name, kind, id, face, dist)
+	local m = Instance.new("Model")
+	m.Name = kind .. "_" .. id
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	m:SetAttribute("Kind", kind)
+	m:SetAttribute("Id", id)
+	m:SetAttribute("Face", face)
+	m:SetAttribute("ViewDist", dist)
+	CS:AddTag(m, "BarnItem")
+	local spot = S.invisible("ViewSpot", Vector3.new(1, 1, 1), CFrame.new(mark), m, false)
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "ViewPrompt"
+	pr.ActionText = "View"
+	pr.ObjectText = name
+	pr.MaxActivationDistance = 13
+	pr.RequiresLineOfSight = true -- not through the wall from outside
+	pr.Parent = spot
+	m.Parent = root
+	return m, spot
+end
+
+local function fitIn(src, m, cf, scale)
+	local c = src:Clone()
+	local box, size = c:GetBoundingBox()
+	local bottom = c:GetPivot().Position.Y - (box.Position.Y - size.Y / 2)
+	c:ScaleTo(scale)
+	c:PivotTo(cf * CFrame.new(0, bottom * scale, 0))
+	for _, p in c:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Parent = m
+		end
+	end
+	c:Destroy()
+end
+
+function S.placeBarn(p)
+	local b = S.BARNS[p]
+	local pf = workspace.Farm:FindFirstChild("Pasture" .. p .. "_" .. S.world.bounds[p].name)
+	local work = pf.Working
+	for _, n in { "Shed" .. p, "Barn", "Barn" .. p } do
+		local old = work:FindFirstChild(n)
+		if old then old:Destroy() end
+	end
+	local x, z, yaw = b[1], b[2], b[3]
+	-- the floor stands level with the highest ground under it, and the deep foundation hides the rest
+	local top = -1000
+	local rot = CFrame.Angles(0, math.rad(yaw), 0)
+	for _, o in { { -22, -18 }, { 22, -18 }, { -22, 18 }, { 22, 18 }, { 0, 0 }, { 0, 18 }, { 0, -18 }, { 22, 0 }, { -22, 0 } } do
+		local at = Vector3.new(x, 0, z) + rot:VectorToWorldSpace(Vector3.new(o[1], 0, o[2]))
+		top = math.max(top, S.groundY(Vector3.new(at.X, 0, at.Z)))
+	end
+	-- the plinth sinks into the ground, so the floor sits just above the highest ground under it
+	local base = CFrame.new(x, top + 0.1 - S.BARN_FLOOR, z) * rot
+	local md = S.assets.Buildings.ToolBarn:Clone()
+	md.Name = "Barn" .. p
+	md:PivotTo(base)
+	-- nature under it goes
+	-- a tree's crown reaches far past its trunk, so anything whose box touches the barn goes
+	for _, d in pf.Nature:GetChildren() do
+		if d:IsA("BasePart") and d.Name ~= "Stream" then
+			local l = base:PointToObjectSpace(d.Position)
+			if math.abs(l.X) < 25 + d.Size.X / 2 and math.abs(l.Z) < 20 + d.Size.Z / 2 and d.Position.Y + d.Size.Y / 2 > base.Position.Y - 2 then d:Destroy() end
+		end
+	end
+	local at = function(name) return md.Root:FindFirstChild(name).WorldPosition end
+	local items = S.folder(md, "Items")
+	-- which way each wall looks into the room: the back wall toward the door, the basket shelf and the plaques toward each other
+	local back = base.LookVector
+	local left = -base.RightVector
+	local right = base.RightVector
+	for i, id in S.TOOLS do
+		local m = barnItem(md, items, at("Tool" .. i) + back * 1.2, id, "tool", id, back, 8)
+		m.Name = "tool_" .. id
+		fitIn(S.assets.Tools[id], m, CFrame.new(at("Tool" .. i) + Vector3.new(0, -3, 0)) * base.Rotation, 0.85)
+	end
+	local bomb = barnItem(md, items, at("Tool7") + back * 1.2, "FluffBomb", "helper", "FluffBomb", back, 8)
+	fitIn(S.assets.Tools.FluffBomb, bomb, CFrame.new(at("Tool7") + Vector3.new(0, -2.4, 0)) * base.Rotation, 0.85)
+	for i, id in S.BASKETS do
+		local m = barnItem(md, items, at("Basket" .. i) + Vector3.new(0, 2.6, 0) + left * 1.2, id, "carrier", id, left, 9)
+		fitIn(S.assets.Carriers[id], m, CFrame.new(at("Basket" .. i)) * base.Rotation * CFrame.Angles(0, math.rad(90), 0), 0.85)
+	end
+	for i, u in S.UPGRADES do
+		local mark = at("Up" .. i)
+		local m = barnItem(md, items, mark + right * 1.2, u[3], "upgrade", u[1], right, 7)
+		local plate = Instance.new("Part")
+		plate.Name = "Plate"
+		plate.Size = Vector3.new(6.2, 4.2, 0.2)
+		plate.CFrame = CFrame.lookAt(mark + right * 0.4, mark - right)
+		plate.Anchored = true
+		plate.CanCollide = false
+		plate.CanQuery = false
+		plate.CanTouch = false
+		plate.Transparency = 1
+		plate.Parent = m
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Back
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 40
+		g.LightInfluence = 0
+		g.Parent = plate
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.fromScale(0.5, 0.62)
+		img.Position = UDim2.fromScale(0.25, 0.02)
+		img.BackgroundTransparency = 1
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Image = S.uiIcon(u[2])
+		img.Parent = g
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(0.86, 0.28)
+		t.Position = UDim2.fromScale(0.07, 0.66)
+		t.BackgroundTransparency = 1
+		t.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
+		t.TextScaled = true
+		t.TextColor3 = Color3.fromRGB(70, 44, 28)
+		t.Text = u[3]
+		t.Parent = g
+	end
+	-- ShadowMap leaves the inside dark, so two warm lamps light the walls. No shadows: they cost almost nothing on a phone.
+	for _, q in { -8, 8 } do
+		local lamp = S.invisible("Lamp", Vector3.new(1, 1, 1), base * CFrame.new(0, 13, q), md, false)
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 226, 180)
+		l.Brightness = 0.7
+		l.Range = 30
+		l.Shadows = false
+		l.Parent = lamp
+	end
+	-- where the ground falls away at the door, an invisible ramp takes you up to the floor
+	local door = base * CFrame.new(0, 0, -24)
+	local rise = base.Position.Y + S.BARN_FLOOR - (S.groundY(Vector3.new(door.X, 0, door.Z)))
+	if rise > 0.3 then
+		local long = math.max(rise * 3, 6)
+		local ramp = Instance.new("WedgePart")
+		ramp.Name = "DoorRamp"
+		ramp.Size = Vector3.new(26, rise, long)
+		ramp.CFrame = base * CFrame.new(0, S.BARN_FLOOR - rise / 2, -(17.5 + long / 2))
+		ramp.Anchored = true
+		ramp.Transparency = 1
+		ramp.CanTouch = false
+		ramp.CanQuery = false
+		ramp.Parent = md
+	end
+	local board = S.invisible("WagonSpot", Vector3.new(1, 1, 1), CFrame.new(at("WagonBoard") + left * 1.2), md, false)
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "WagonPrompt"
+	pr.ActionText = "View"
+	pr.ObjectText = "Wagons"
+	pr.MaxActivationDistance = 13
+	pr.RequiresLineOfSight = false
+	pr.Parent = board
+	S.signFace(md, base, "Sign", Vector3.new(14, 3.4, 0.2), "BARN", "Title", Color3.fromRGB(255, 240, 210))
+	md.Parent = work
+	return md
+end
+
+function S.placeBarns()
+	S.refresh()
+	S.world = S.json("world.json")
+	S.barnTemplate()
+	for p = 1, 8 do
+		S.placeBarn(p)
+		task.wait()
+	end
+	return "barns placed"
+end
+
+function S.refreshGround()
+	local g = workspace.Farm.Ground
+	local tex = S.texId("GroundPaint", S.ids, S.idx)
+	local n = 0
+	for _, t in S.world.tiles do
+		local p = g:FindFirstChild(t.name)
+		if not p or not string.find(p.MeshId, tostring(S.ids[t.mesh]), 1, true) then
+			if p then p:Destroy() end
+			S.groundTile(t, g, tex)
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Far peaks: they close the horizon from every spot on the farm. Always loaded, never collide.
+function S.mountains()
+	local farm = workspace.Farm
+	local old = farm:FindFirstChild("Mountains")
+	if old then old:Destroy() end
+	local md = Instance.new("Model")
+	md.Name = "Mountains"
+	md.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	for _, t in S.world.mountains do
+		local p = AS:CreateMeshPartAsync(Content.fromAssetId(S.ids[t.mesh]), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic })
+		p.Name = t.name
+		p.Anchored = true
+		p.Size = Vector3.new(t.size[1], t.size[2], t.size[3])
+		p.CFrame = CFrame.new(t.pos[1], t.pos[2], t.pos[3])
+		p.Color = Color3.new(1, 1, 1)
+		p.Material = Enum.Material.SmoothPlastic
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Parent = md
+	end
+	md.Parent = farm
+	return md
+end
+
+-- Swap the placed copies of one decoration after its template changed.
+function S.replaceDecor(name)
+	local n = 0
+	for _, d in workspace.Farm:GetDescendants() do
+		if d:IsA("MeshPart") and d.Name == name then d:Destroy() end
+	end
+	for _, row in S.world.props do
+		if row[1] == name then
+			local pf = S.pastureFolder(workspace.Farm, S.world.bounds[row[8]])
+			S.decor(row, S.folder(pf, "Nature"))
+			n += 1
+		end
+	end
+	return n
+end
+
+function S.clearFarm()
+	local farm = workspace.Farm
+	for _, c in farm:GetChildren() do
+		if c.Name ~= "Ground" and not c:IsA("SpawnLocation") then c:Destroy() end
+	end
+end
+
+function S.remakeReady()
+	for _, n in { "GameTools", "GameCarriers", "ClassOutfits" } do
+		local f = S.assets:FindFirstChild(n)
+		if f then f:Destroy() end
+	end
+	return S.gameReady()
+end
+
+-- One-time repair for models built before the attachment fix: their marks were mirrored through the turned Root.
+function S.fixMarks()
+	local n = 0
+	for _, m in S.assets:GetDescendants() do
+		if m:IsA("Model") and m:FindFirstChild("Root") and m.Root:IsA("BasePart") and not m:GetAttribute("MarksFixed") then
+			for _, at in m.Root:GetChildren() do
+				if at:IsA("Attachment") then
+					local p = at.Position
+					at.Position = Vector3.new(-p.X, p.Y, -p.Z)
+					n += 1
+				end
+			end
+			m:SetAttribute("MarksFixed", true)
+		end
+	end
+	return n
+end
+
+function S.reloadTextures(root)
+	local n = 0
+	for _, p in root:GetDescendants() do
+		if p:IsA("MeshPart") and p.TextureID ~= "" then
+			local t = p.TextureID
+			p.TextureID = ""
+			p.TextureID = t
+			n += 1
+		end
+	end
+	return n
+end
+
+function S.seatsAgain()
+	for _, md in S.assets.Wagons:GetChildren() do
+		for _, c in md:GetChildren() do
+			if c:IsA("Seat") or c:IsA("VehicleSeat") then c:Destroy() end
+		end
+	end
+	return S.remakeReady()
+end
+
+function S.megaRam()
+	local b8 = S.world.bounds[8]
+	local pf = S.pastureFolder(workspace.Farm, b8)
+	if pf:FindFirstChild("MegaRam") then return end
+	local md = S.assets.Sheep.Sheep_MegaRam:Clone()
+	md.Name = "MegaRam"
+	local l = md:FindFirstChild("LOD")
+	if l then l:Destroy() end
+	local q, nxt = S.world.megaLap[1], S.world.megaLap[2]
+	md:PivotTo(CFrame.lookAt(Vector3.new(q[1], q[2], q[3]), Vector3.new(nxt[1], q[2], nxt[3])))
+	md.Parent = pf
+	local lap = S.invisible("MegaLap", Vector3.new(1, 1, 1), CFrame.new(300, 90, -960), pf, false)
+	for i, p in S.world.megaLap do
+		local a = Instance.new("Attachment")
+		a.Name = string.format("Lap%02d", i)
+		a.Parent = lap
+		a.WorldPosition = Vector3.new(p[1], p[2], p[3])
+	end
+end
+
+-- Everything above the ground: safe to run again after any change to the plan.
+function S.rebuildPlaced()
+	S.refresh()
+	S.world = S.json("world.json")
+	S.clearFarm()
+	S.rp = { running = true }
+	task.spawn(function()
+		local ok, er = pcall(function()
+			S.farmRest()
+			for _, g in S.world.gates do
+				S.preview(g, workspace.Farm)
+				task.wait()
+			end
+			S.megaRam()
+			task.wait(1)
+			S.reloadTextures(workspace.Farm)
+		end)
+		S.rp.err = (not ok) and tostring(er) or nil
+		S.rp.running = false
+	end)
+end
+
+return "STS build ready"

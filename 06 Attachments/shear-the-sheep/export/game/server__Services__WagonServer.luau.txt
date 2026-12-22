@@ -1,0 +1,184 @@
+--!strict
+-- WagonServer: one wagon per player, spawned outside the Barn of the newest field. The driver's client steers it through constraints (network ownership),
+-- which keeps driving smooth; the server checks speed. Wagon parts stay welded to one invisible Chassis, so wheels stay separate.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local RemoteGuard = require(ServerScriptService:WaitForChild("Lib"):WaitForChild("RemoteGuard"))
+local RunManager = require(script.Parent.RunManager)
+local Progression = require(script.Parent.ProgressionServer)
+local Looks = require(script.Parent.LooksServer)
+
+local Wagon = {}
+
+export type W = { id: string, def: any, model: Model, root: BasePart, seat: VehicleSeat, capacity: number, load: number, bags: { [string]: number }, owner: Player }
+
+local byOwner: { [Player]: W } = {}
+
+function Wagon.Of(player: Player): W?
+	local w = byOwner[player]
+	if w and w.seat.Occupant then
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if w.seat.Occupant == hum then return w end
+	end
+	return nil
+end
+
+-- The wagon a player has out, driven or parked. It adds its room to what they can carry, so the wool you cut fills your basket, then the wagon.
+function Wagon.Owned(player: Player): W?
+	return byOwner[player]
+end
+
+-- Wagon Paints: everything but the wheels and the pony
+local function paint(w: W)
+	local parts = {}
+	for _, d in w.model:GetChildren() do
+		if d:IsA("MeshPart") then
+			local keep = false
+			for _, skip in Config.PaintSkips do
+				if string.sub(d.Name, 1, #skip) == skip then keep = true end
+			end
+			if not keep then table.insert(parts, d) end
+		end
+	end
+	Looks.Paint(parts, w.id, Looks.Pick(w.owner, "WagonPaints").color)
+end
+
+local function build(player: Player, id: string): W
+	local def = Config.Wagons[Config.WagonIndex[id]]
+	local src = ReplicatedStorage.Assets.Wagons:FindFirstChild(id) :: Model
+	local model = src:Clone()
+	local field = RunManager.Current()
+	local work = workspace.Farm:FindFirstChild(Config.Pastures[field].folder):FindFirstChild("Working") :: Folder
+	local barn = work:FindFirstChild("Barn" .. field) :: Model
+	local at = barn:GetPivot() * CFrame.new(0, 0, -34) -- out of the door
+	model:PivotTo(CFrame.new(at.Position + Vector3.new(0, 3, 0)) * at.Rotation)
+	model.Name = "Wagon_" .. player.UserId
+	local e = model:GetExtentsSize()
+	local chassis = Instance.new("Part")
+	chassis.Name = "Chassis"
+	chassis.Size = Vector3.new(e.X, math.max(e.Y * 0.25, 2), e.Z)
+	chassis.CFrame = model:GetPivot() * CFrame.new(0, chassis.Size.Y / 2 + 0.3, 0)
+	chassis.Transparency = 1
+	chassis.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0, 0, 100, 1)
+	chassis.Parent = model
+	local seat: VehicleSeat? = nil
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= chassis then
+			d.Anchored = false
+			d.Massless = true
+			d.CanCollide = false
+			if string.sub(d.Name, 1, 5) == "Wheel" then
+				local m = Instance.new("Motor6D")
+				m.Name = "Spin"
+				m.Part0, m.Part1 = chassis, d
+				m.C0 = chassis.CFrame:ToObjectSpace(d.CFrame)
+				m.Parent = chassis
+			else
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = chassis, d
+				w.Parent = chassis
+			end
+			if d:IsA("VehicleSeat") then
+				seat = d
+				d.MaxSpeed = def.speed
+			end
+		end
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "Drive"
+	a.Parent = chassis
+	local lv = Instance.new("LinearVelocity")
+	lv.Name = "Move"
+	lv.Attachment0 = a
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.VelocityConstraintMode = if def.flies then Enum.VelocityConstraintMode.Vector else Enum.VelocityConstraintMode.Plane
+	lv.PrimaryTangentAxis = Vector3.xAxis
+	lv.SecondaryTangentAxis = Vector3.zAxis
+	lv.ForceLimitMode = Enum.ForceLimitMode.Magnitude
+	lv.MaxForce = 60000
+	lv.VectorVelocity = Vector3.zero
+	lv.PlaneVelocity = Vector2.zero
+	lv.Parent = chassis
+	local ao = Instance.new("AlignOrientation")
+	ao.Name = "Turn"
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.Attachment0 = a
+	ao.MaxTorque = 400000
+	ao.Responsiveness = 30
+	ao.CFrame = chassis.CFrame.Rotation
+	ao.Parent = chassis
+	model:SetAttribute("Wagon", id)
+	model:SetAttribute("Speed", def.speed)
+	model:SetAttribute("Capacity", def.capacity)
+	model:SetAttribute("Flies", def.flies == true)
+	model:SetAttribute("Load", 0)
+	model:SetAttribute("Owner", player.UserId)
+	model.PrimaryPart = chassis
+	local f = workspace:FindFirstChild("Wagons") or Instance.new("Folder")
+	f.Name = "Wagons"
+	f.Parent = workspace
+	model.Parent = f
+	assert(seat, "wagon has no driver seat")
+	return { id = id, def = def, model = model, root = chassis, seat = seat, capacity = def.capacity, load = 0, bags = {}, owner = player }
+end
+
+local function owned(player: Player, id: string): boolean
+	local rp = RunManager.RP(player)
+	local d = Progression.Data(player)
+	local def = Config.Wagons[Config.WagonIndex[id]]
+	if not rp or not d or not def then return false end
+	if def.cur == "coin" then return rp.wagons[id] == true end
+	if def.cur == "gem" then return d.wagons[id] == true end
+	return (Progression.Passes[player.UserId] or {}).CloudBlimp == true
+end
+
+function Wagon.Init() end
+
+function Wagon.Start()
+	RemoteGuard.Bind(Remotes.Get("SpawnWagon"), {
+		minInterval = 1,
+		validate = function(_, id) return type(id) == "string" and Config.WagonIndex[id] ~= nil end,
+		handler = function(player, id)
+			if not owned(player, id) then return end
+			local old = byOwner[player]
+			if old then
+				old.model:Destroy()
+				byOwner[player] = nil
+			end
+			local w = build(player, id)
+			byOwner[player] = w
+			paint(w)
+			RunManager.Refresh(player)
+			RunManager.CarryChanged(player)
+			w.seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+				local occ = w.seat.Occupant
+				local who = occ and Players:GetPlayerFromCharacter(occ.Parent)
+				if who then
+					w.root:SetNetworkOwner(who)
+				elseif w.root.Parent then
+					w.root:SetNetworkOwner(nil)
+				end
+				w.model:SetAttribute("Driver", who and who.UserId or 0)
+			end)
+			Remotes.Get("Spent"):FireClient(player, "spawn", id)
+		end,
+	})
+	Looks.Changed:Connect(function(player: Player, cat: string)
+		local w = byOwner[player]
+		if w and cat == "WagonPaints" then paint(w) end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		local w = byOwner[p]
+		if w then
+			w.model:Destroy()
+			byOwner[p] = nil
+		end
+	end)
+end
+
+return Wagon

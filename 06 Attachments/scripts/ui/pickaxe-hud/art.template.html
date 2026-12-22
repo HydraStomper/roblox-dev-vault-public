@@ -1,0 +1,335 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<pre id="out"></pre>
+<script src="draw.js"></script>
+<script>
+// Builds both art sets for the Pickaxe HUD:
+//   A/... = AI-painted pieces (bar frame/fill composed from the AI kit sheet)
+//   B/... = hand-drawn icons (SVG) and canvas buttons
+// build.js injects the AI pieces into AI and saves the JSON this page prints.
+const AI = /*AI*/{};
+const O = '#140d1e';
+const out = {};
+const put = (k, c) => { out[k] = c.toDataURL('image/png'); };
+
+// ================= B: hand-drawn SVG icons =================
+const DEFS = `
+<linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f9fd"/><stop offset=".45" stop-color="#b9c4d4"/><stop offset="1" stop-color="#66718a"/></linearGradient>
+<linearGradient id="gMetalDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c8"/><stop offset="1" stop-color="#4a5368"/></linearGradient>
+<linearGradient id="gWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e3a466"/><stop offset=".55" stop-color="#a5672f"/><stop offset="1" stop-color="#6b3d1a"/></linearGradient>
+<linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6a8"/><stop offset=".4" stop-color="#ffd23a"/><stop offset="1" stop-color="#e08e08"/></linearGradient>
+<linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7e"/><stop offset=".5" stop-color="#f2283a"/><stop offset="1" stop-color="#a80e1c"/></linearGradient>
+<linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4ff86"/><stop offset=".5" stop-color="#52dc2a"/><stop offset="1" stop-color="#21920f"/></linearGradient>
+<radialGradient id="gSea" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#9eeaff"/><stop offset=".55" stop-color="#2f9cf0"/><stop offset="1" stop-color="#1450b4"/></radialGradient>
+<radialGradient id="gShade" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000028" stop-opacity="0"/><stop offset="1" stop-color="#000028" stop-opacity=".4"/></radialGradient>
+<linearGradient id="gPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecc2ff"/><stop offset=".5" stop-color="#b05cff"/><stop offset="1" stop-color="#6a1fd0"/></linearGradient>
+<linearGradient id="gBrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cf9058"/><stop offset=".6" stop-color="#9a5f30"/><stop offset="1" stop-color="#683a18"/></linearGradient>
+<linearGradient id="gBrownDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a532a"/><stop offset="1" stop-color="#4e2b10"/></linearGradient>
+<linearGradient id="gPaper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8dc"/><stop offset=".7" stop-color="#f3d99c"/><stop offset="1" stop-color="#d6ae62"/></linearGradient>
+<linearGradient id="gRoll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e3a8"/><stop offset="1" stop-color="#c08a40"/></linearGradient>
+<linearGradient id="gRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aab1be"/><stop offset="1" stop-color="#5d6474"/></linearGradient>
+<linearGradient id="gYellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbb0"/><stop offset=".45" stop-color="#ffd61f"/><stop offset="1" stop-color="#f59200"/></linearGradient>`;
+const svgDoc = inner => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>${DEFS}</defs>${inner}</svg>`;
+const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+
+function pick(tf) {
+  return `<g transform="${tf}">
+  <rect x="113" y="62" width="30" height="182" rx="13" fill="url(#gWood)" stroke="${O}" stroke-width="10"/>
+  <path d="M122 96 L122 232 M135 108 L135 222" stroke="#5a3214" stroke-width="3" opacity=".45"/>
+  <path d="M28 110 Q56 38 128 34 Q200 38 228 110 Q202 84 166 76 L90 76 Q54 84 28 110 Z" fill="url(#gMetal)" stroke="${O}" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M48 92 Q78 50 128 45 Q178 50 208 92" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+  <path d="M40 104 Q70 82 100 80" fill="none" stroke="#3d4559" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+  <rect x="105" y="50" width="46" height="36" rx="8" fill="url(#gMetalDark)" stroke="${O}" stroke-width="8"/>
+  <rect x="112" y="56" width="32" height="7" rx="3.5" fill="#fff" opacity=".55"/></g>`;
+}
+const at = (deg, s) => `translate(128 128) rotate(${deg}) scale(${s}) translate(-128 -128)`;
+function chainLinks(x0, y0, x1, y1, n) {
+  let o = '', m = '';
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    const shape = i % 2 === 0 ? `<ellipse cx="0" cy="0" rx="17" ry="11"` : `<line x1="-15" y1="0" x2="15" y2="0" stroke-linecap="round"`;
+    o += `<g transform="translate(${P(x, y)}) rotate(${ang})">${shape} fill="none" stroke="${O}" stroke-width="12"/></g>`;
+    m += `<g transform="translate(${P(x, y)}) rotate(${ang})">${shape} fill="none" stroke="url(#gMetal)" stroke-width="5"/></g>`;
+  }
+  return o + m;
+}
+function arcD(cx, cy, r, a0, a1) {
+  const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${P(x0, y0)} A${r} ${r} 0 0 1 ${P(x1, y1)}`;
+}
+function headD(cx, cy, r, a, s) {
+  const q = a * Math.PI / 180, px = cx + r * Math.cos(q), py = cy + r * Math.sin(q), tx = -Math.sin(q), ty = Math.cos(q), nx = Math.cos(q), ny = Math.sin(q);
+  return `M${P(px + tx * s * 1.15, py + ty * s * 1.15)} L${P(px + nx * s, py + ny * s)} L${P(px - nx * s, py - ny * s)} Z`;
+}
+function gearD(cx, cy, R, r, n) {
+  const pts = [], tw = Math.PI / n * 0.42, tb = Math.PI / n * 0.62;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2 * Math.PI / n - Math.PI / 2;
+    [[r, a - tb], [R, a - tw], [R, a + tw], [r, a + tb]].forEach(([rr, aa]) => pts.push(P(cx + rr * Math.cos(aa), cy + rr * Math.sin(aa))));
+  }
+  return 'M' + pts.join(' L') + ' Z';
+}
+function crys(x, y, len, w, ang, c1, c2) {
+  const b = -len * 0.72, t = -len, h = w / 2;
+  const sil = `M${-h} 0 L${-h} ${b} L0 ${t} L${h} ${b} L${h} 0 Z`;
+  return `<g transform="translate(${x} ${y}) rotate(${ang})">
+  <path d="${sil}" fill="${c2}"/>
+  <path d="M${-h} 0 L${-h} ${b} L0 ${t} L0 0 Z" fill="${c1}"/>
+  <path d="M${-h} ${b} L0 ${t} L${-w * 0.1} ${b} Z" fill="#fff" opacity=".65"/>
+  <path d="M${-w * 0.32} ${-len * 0.08} L${-w * 0.32} ${b * 0.9} L${-w * 0.17} ${b * 0.94} L${-w * 0.17} ${-len * 0.08} Z" fill="#fff" opacity=".5"/>
+  <path d="${sil}" fill="none" stroke="${O}" stroke-width="8" stroke-linejoin="round"/></g>`;
+}
+function puff(cx, cy, s) {
+  const cs = [[cx, cy, s], [cx + s * 0.9, cy + s * 0.25, s * 0.75], [cx - s * 0.9, cy + s * 0.3, s * 0.7]];
+  return cs.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${O}" stroke="${O}" stroke-width="12"/>`).join('') +
+         cs.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('') +
+         `<ellipse cx="${cx - s * 0.2}" cy="${cy + s * 0.55}" rx="${s * 1.5}" ry="${s * 0.25}" fill="#c9dbef"/>`;
+}
+function cluster(c1, c2, c3, c4) {
+  return crys(70, 206, 120, 46, -38, c3, c4) + crys(186, 206, 118, 44, 36, c3, c4) +
+         crys(98, 208, 158, 54, -14, c1, c2) + crys(160, 208, 140, 50, 16, c1, c2) + crys(128, 212, 196, 62, 0, c1, c2) +
+         `<path d="M36 214 Q44 186 84 184 Q128 172 172 184 Q212 186 220 214 Q206 240 128 242 Q50 240 36 214 Z" fill="url(#gRock)" stroke="${O}" stroke-width="10" stroke-linejoin="round"/>
+          <path d="M60 204 Q90 190 128 190" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+          <path d="M150 222 L168 204 L190 214" fill="none" stroke="#3e4452" stroke-width="4" stroke-linecap="round" opacity=".6"/>`;
+}
+const spark = (x, y, s) => `<path d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z" fill="#fff"/>`;
+
+const ICONS_B = {
+  worlds: `<circle cx="128" cy="130" r="100" fill="url(#gSea)" stroke="${O}" stroke-width="12"/>
+    <clipPath id="gc"><circle cx="128" cy="130" r="94"/></clipPath>
+    <g clip-path="url(#gc)">
+      <path d="M50 72 Q86 46 122 66 Q140 94 112 110 Q90 122 96 150 Q80 168 58 146 Q34 112 50 72 Z" fill="url(#gGreen)" stroke="#1c6a10" stroke-width="5"/>
+      <path d="M146 128 Q186 112 222 140 Q226 180 192 206 Q164 216 158 190 Q136 160 146 128 Z" fill="url(#gGreen)" stroke="#1c6a10" stroke-width="5"/>
+      <path d="M140 36 Q176 30 200 60 Q182 78 152 68 Z" fill="url(#gGreen)" stroke="#1c6a10" stroke-width="5"/>
+      <path d="M70 92 L82 76 L94 92 Z M176 164 L190 146 L204 164 Z" fill="#8a7a6a" stroke="#3d342b" stroke-width="3"/>
+      <circle cx="128" cy="130" r="96" fill="url(#gShade)"/></g>
+    <ellipse cx="88" cy="84" rx="30" ry="15" transform="rotate(-35 88 84)" fill="#fff" opacity=".5"/>
+    ${puff(190, 70, 20)}${puff(70, 196, 17)}`,
+  pickaxe: pick(at(40, 0.86)),
+  rebirth: (() => {
+    const a = [[200, 318], [20, 138]], r = 74;
+    let o = '';
+    a.forEach(([s, e]) => o += `<path d="${arcD(128, 128, r, s, e)}" fill="none" stroke="${O}" stroke-width="48" stroke-linecap="round"/><path d="${headD(128, 128, r, e, 40)}" fill="${O}" stroke="${O}" stroke-width="14" stroke-linejoin="round"/>`);
+    a.forEach(([s, e]) => o += `<path d="${arcD(128, 128, r, s, e)}" fill="none" stroke="url(#gPurple)" stroke-width="30" stroke-linecap="round"/><path d="${headD(128, 128, r, e, 40)}" fill="url(#gPurple)"/>`);
+    a.forEach(([s, e]) => o += `<path d="${arcD(128, 128, r + 7, s + 8, e - 12)}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65"/>`);
+    return o + spark(128, 128, 18);
+  })(),
+  gift: `<rect x="48" y="118" width="160" height="104" rx="10" fill="url(#gRed)" stroke="${O}" stroke-width="10"/>
+    <rect x="48" y="118" width="160" height="22" fill="#000" opacity=".18"/>
+    <rect x="36" y="88" width="184" height="42" rx="10" fill="url(#gRed)" stroke="${O}" stroke-width="10"/>
+    <rect x="113" y="88" width="30" height="134" fill="url(#gGold)" stroke="${O}" stroke-width="7"/>
+    <ellipse cx="96" cy="72" rx="34" ry="20" transform="rotate(-22 96 72)" fill="url(#gGold)" stroke="${O}" stroke-width="9"/>
+    <ellipse cx="160" cy="72" rx="34" ry="20" transform="rotate(22 160 72)" fill="url(#gGold)" stroke="${O}" stroke-width="9"/>
+    <ellipse cx="98" cy="72" rx="16" ry="8" transform="rotate(-22 98 72)" fill="#b8640a"/>
+    <ellipse cx="158" cy="72" rx="16" ry="8" transform="rotate(22 158 72)" fill="#b8640a"/>
+    <rect x="112" y="68" width="32" height="28" rx="9" fill="url(#gGold)" stroke="${O}" stroke-width="8"/>
+    <rect x="46" y="94" width="58" height="8" rx="4" fill="#fff" opacity=".55"/>`,
+  backpack: `<path d="M98 76 Q128 26 158 76" fill="none" stroke="${O}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M98 76 Q128 26 158 76" fill="none" stroke="#8a5428" stroke-width="9" stroke-linecap="round"/>
+    <rect x="54" y="68" width="148" height="164" rx="42" fill="url(#gBrown)" stroke="${O}" stroke-width="10"/>
+    <path d="M54 116 Q54 68 100 68 L156 68 Q202 68 202 116 L202 142 Q128 166 54 142 Z" fill="#c07f46" stroke="${O}" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M70 108 Q72 80 100 80" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+    <rect x="82" y="164" width="92" height="56" rx="16" fill="url(#gBrownDark)" stroke="${O}" stroke-width="8"/>
+    <path d="M92 176 L164 176" stroke="#d9a06a" stroke-width="3" stroke-dasharray="7 6"/>
+    <rect x="117" y="132" width="22" height="26" rx="5" fill="url(#gGold)" stroke="${O}" stroke-width="6"/>
+    <rect x="119" y="182" width="18" height="18" rx="4" fill="url(#gGold)" stroke="${O}" stroke-width="5"/>`,
+  scroll: `<rect x="66" y="52" width="124" height="150" fill="url(#gPaper)" stroke="${O}" stroke-width="10"/>
+    <rect x="46" y="34" width="164" height="32" rx="16" fill="url(#gRoll)" stroke="${O}" stroke-width="10"/>
+    <rect x="46" y="190" width="164" height="32" rx="16" fill="url(#gRoll)" stroke="${O}" stroke-width="10"/>
+    <rect x="58" y="41" width="140" height="7" rx="3.5" fill="#fff" opacity=".55"/>
+    <path d="M86 92 L170 92 M86 114 L170 114 M86 136 L150 136" stroke="#9a6a2e" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+    <path d="M150 186 L142 222 L156 214 L166 226 L170 188 Z" fill="#b0101f" stroke="${O}" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="160" cy="176" r="22" fill="url(#gRed)" stroke="${O}" stroke-width="8"/>
+    <circle cx="160" cy="176" r="10" fill="none" stroke="#7a0a14" stroke-width="4"/>`,
+  trophy: `<path d="M68 64 Q26 62 30 98 Q34 130 76 132" fill="none" stroke="${O}" stroke-width="24" stroke-linecap="round"/>
+    <path d="M188 64 Q230 62 226 98 Q222 130 180 132" fill="none" stroke="${O}" stroke-width="24" stroke-linecap="round"/>
+    <path d="M68 64 Q26 62 30 98 Q34 130 76 132" fill="none" stroke="url(#gGold)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M188 64 Q230 62 226 98 Q222 130 180 132" fill="none" stroke="url(#gGold)" stroke-width="10" stroke-linecap="round"/>
+    <rect x="114" y="150" width="28" height="44" fill="url(#gGold)" stroke="${O}" stroke-width="9"/>
+    <path d="M62 46 L194 46 L188 108 Q178 158 128 164 Q78 158 68 108 Z" fill="url(#gGold)" stroke="${O}" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M84 62 L90 112 Q96 138 118 148" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+    <path d="M128 80 L136 98 L156 100 L141 113 L146 133 L128 122 L110 133 L115 113 L100 100 L120 98 Z" fill="#fff6a8" stroke="#c97a06" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="74" y="190" width="108" height="40" rx="9" fill="url(#gBrownDark)" stroke="${O}" stroke-width="10"/>
+    <rect x="102" y="200" width="52" height="16" rx="4" fill="url(#gGold)" stroke="${O}" stroke-width="4"/>`,
+  plus: `<rect x="96" y="34" width="64" height="188" rx="20" fill="${O}" stroke="${O}" stroke-width="22"/>
+    <rect x="34" y="96" width="188" height="64" rx="20" fill="${O}" stroke="${O}" stroke-width="22"/>
+    <rect x="96" y="34" width="64" height="188" rx="20" fill="url(#gGreen)"/>
+    <rect x="34" y="96" width="188" height="64" rx="20" fill="url(#gGreen)"/>
+    <rect x="106" y="44" width="20" height="54" rx="10" fill="#fff" opacity=".55"/>
+    <rect x="44" y="106" width="56" height="16" rx="8" fill="#fff" opacity=".55"/>`,
+  settings: `<path d="${gearD(128, 128, 108, 82, 8)}" fill="url(#gMetal)" stroke="${O}" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="128" cy="128" r="58" fill="none" stroke="#7e899d" stroke-width="8"/>
+    <circle cx="128" cy="128" r="34" fill="#3a4252" stroke="${O}" stroke-width="10"/>
+    <path d="M70 90 Q90 56 128 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>`,
+  chest: `<path d="M50 122 L62 50 Q128 30 194 50 L206 122 Z" fill="url(#gBrownDark)" stroke="${O}" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M70 116 L78 62 Q128 48 178 62 L186 116 Z" fill="#3a1f0a"/>
+    ${[[78, 112], [100, 100], [124, 94], [148, 98], [172, 110], [90, 120], [116, 112], [140, 114], [164, 120], [130, 122]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="url(#gGold)" stroke="${O}" stroke-width="5"/><circle cx="${x - 4}" cy="${y - 4}" r="5" fill="#fff" opacity=".6"/>`).join('')}
+    ${crys(108, 116, 40, 22, -20, '#a6f6ff', '#2f9cf0')}${crys(152, 118, 44, 24, 18, '#e0b6ff', '#8a3ff0')}
+    <rect x="40" y="122" width="176" height="98" rx="12" fill="url(#gBrown)" stroke="${O}" stroke-width="10"/>
+    <rect x="40" y="148" width="176" height="18" fill="url(#gGold)" stroke="${O}" stroke-width="6"/>
+    <rect x="62" y="122" width="16" height="98" fill="url(#gGold)" stroke="${O}" stroke-width="6"/>
+    <rect x="178" y="122" width="16" height="98" fill="url(#gGold)" stroke="${O}" stroke-width="6"/>
+    <rect x="112" y="140" width="32" height="38" rx="6" fill="url(#gGold)" stroke="${O}" stroke-width="7"/>
+    <circle cx="128" cy="156" r="5" fill="${O}"/><rect x="126" y="158" width="4" height="10" fill="${O}"/>
+    ${spark(206, 82, 14)}`,
+  coin: `<path d="M128 22 L220 75 L220 181 L128 234 L36 181 L36 75 Z" fill="url(#gGreen)" stroke="${O}" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M128 66 L182 97 L182 159 L128 190 L74 159 L74 97 Z" fill="#33b81c" stroke="#16700a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M56 84 L128 42 L180 72" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>`,
+  power: `<path d="M152 18 L58 142 L120 142 L94 238 L204 104 L140 104 L172 18 Z" fill="url(#gYellow)" stroke="${O}" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M150 36 L84 128" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+    ${spark(206, 52, 16)}${spark(48, 200, 12)}`,
+  pickaxes_crossed: pick(at(-38, 0.8)) + pick(at(38, 0.8)) + chainLinks(64, 176, 192, 176, 6),
+  cluster_blue: cluster('#a8f7ff', '#3aa6f2', '#7fd9ff', '#2468d8') + spark(60, 80, 14) + spark(204, 120, 10),
+  cluster_purple: cluster('#ecc4ff', '#9a46f2', '#d39cff', '#6526c8') + spark(196, 76, 14) + spark(54, 130, 10),
+  gem: (() => {
+    const g = [24, 76, 128, 180, 232].map(x => [x, 96]), t = [72, 128, 184].map(x => [x, 48]), tip = [128, 236];
+    const crown = [[g[0], t[0], g[1]], [t[0], t[1], g[2], g[1]], [t[1], t[2], g[3], g[2]], [t[2], g[4], g[3]]];
+    const pav = [[g[0], g[1], tip], [g[1], g[2], tip], [g[2], g[3], tip], [g[3], g[4], tip]];
+    const cc = ['#ff8a9a', '#ffe27a', '#9dff9a', '#b48aff'], pc = ['#ff3d55', '#ffc21a', '#2fd45a', '#5a6dff'];
+    const poly = (pts, f) => `<path d="M${pts.map(p => P(p[0], p[1])).join(' L')} Z" fill="${f}" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>`;
+    return crown.map((p, i) => poly(p, cc[i])).join('') + pav.map((p, i) => poly(p, pc[i])).join('') +
+      `<path d="M${P(24, 96)} L${P(72, 48)} L${P(184, 48)} L${P(232, 96)} L${P(128, 236)} Z" fill="none" stroke="${O}" stroke-width="12" stroke-linejoin="round"/>
+       <path d="M80 60 L120 60" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>${spark(196, 40, 18)}`;
+  })(),
+};
+
+// ================= B: buttons and bar (canvas) =================
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function crystalStone(W, H, pal, cols, seed, n) {
+  const c = mk(W, H), g = c.getContext('2d'), R = rng(seed);
+  g.drawImage(stone(W, H, 46, pal, seed), 0, 0);
+  const list = [];
+  for (let i = 0; i < n; i++) list.push({ x: R() * W, y: R() * H, len: 28 + R() * 34, a: (R() - 0.5) * 1.6, col: cols[Math.floor(R() * cols.length)] });
+  list.sort((p, q) => p.y - q.y).forEach(k => crystal(g, k.x, k.y + k.len * 0.5, k.len, k.len * 0.42, k.a, k.col));
+  return c;
+}
+function buttonB(W, H, pal, cols, seed, n) {
+  const c = mk(W, H), g = c.getContext('2d'), m = 8, r = Math.min(W, H) * 0.14;
+  g.save(); rr(g, m, m, W - 2 * m, H - 2 * m, r); g.clip();
+  g.drawImage(crystalStone(W, H, pal, cols, seed, n), 0, 0);
+  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(0.4, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,20,0.3)');
+  g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  rr(g, m + 7, m + 7, W - 2 * m - 14, H - 2 * m - 14, r - 6);
+  const rim = g.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, 'rgba(255,255,255,0.75)'); rim.addColorStop(0.5, 'rgba(255,255,255,0.15)'); rim.addColorStop(1, 'rgba(0,0,0,0.45)');
+  g.lineWidth = 8; g.strokeStyle = rim; g.stroke();
+  g.restore();
+  rr(g, m, m, W - 2 * m, H - 2 * m, r); g.lineWidth = 12; g.strokeStyle = O; g.stroke();
+  return c;
+}
+function barFrameB() { // 1680x192, slot (100,52)-(1580,140) to match the A frame
+  const W = 1680, H = 192, c = mk(W, H), g = c.getContext('2d');
+  g.save(); rr(g, 8, 8, W - 16, H - 16, 40); g.clip();
+  g.drawImage(stone(W, H, 46, ['#6d7484', '#a8afbd', '#262931'], 51), 0, 0);
+  const rim = g.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, 'rgba(255,255,255,0.7)'); rim.addColorStop(0.5, 'rgba(255,255,255,0.1)'); rim.addColorStop(1, 'rgba(0,0,0,0.5)');
+  rr(g, 18, 18, W - 36, H - 36, 32); g.lineWidth = 10; g.strokeStyle = rim; g.stroke();
+  g.restore();
+  rr(g, 8, 8, W - 16, H - 16, 40); g.lineWidth = 14; g.strokeStyle = O; g.stroke();
+  g.save(); rr(g, 100, 52, 1480, 88, 24); g.clip();
+  g.drawImage(stone(1480, 88, 30, ['#1a1d27', '#2a2e3a', '#0b0c11'], 52, { mortar: 2, bevel: 5 }), 100, 52);
+  const is = g.createLinearGradient(0, 52, 0, 140); is.addColorStop(0, 'rgba(0,0,0,0.6)'); is.addColorStop(0.3, 'rgba(0,0,0,0)'); g.fillStyle = is; g.fillRect(100, 52, 1480, 88);
+  g.restore();
+  rr(g, 100, 52, 1480, 88, 24); g.lineWidth = 10; g.strokeStyle = O; g.stroke();
+  for (const x of [52, 1628]) {
+    const gr = g.createRadialGradient(x - 6, 90, 2, x, 96, 22); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#b9c4d4'); gr.addColorStop(1, '#4a5368');
+    g.beginPath(); g.arc(x, 96, 20, 0, Math.PI * 2); g.fillStyle = gr; g.fill(); g.lineWidth = 7; g.strokeStyle = O; g.stroke();
+  }
+  return c;
+}
+
+// ================= A: compose bar frame + fill from the AI kit =================
+function barFrameA(img) { // ui_05 938x176 -> 1680x192: the left 770 px (cap + straight slot) and its mirror, no stretching
+  const c = mk(1680, 192), g = c.getContext('2d');
+  g.drawImage(img, 0, 0, 770, 176, 0, 0, 840, 192);
+  g.save(); g.translate(1680, 0); g.scale(-1, 1); g.drawImage(img, 0, 0, 770, 176, 0, 0, 840, 192); g.restore();
+  return c;
+}
+function barFillA(img) { // tile the inside of the blue crystal button (ui_02), mirrored every other tile
+  const W = 1472, H = 80, c = mk(W, H), g = c.getContext('2d');
+  const sx = 22, sy = 22, sw = img.width - 44, sh = img.height - 44, tw = Math.round(sw * H / sh);
+  for (let x = 0, i = 0; x < W; x += tw, i++) {
+    if (i % 2) { g.save(); g.translate(x + tw, 0); g.scale(-1, 1); g.drawImage(img, sx, sy, sw, sh, 0, 0, tw, H); g.restore(); }
+    else g.drawImage(img, sx, sy, sw, sh, x, 0, tw, H);
+  }
+  const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, 'rgba(255,255,255,0.3)'); s.addColorStop(0.45, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(0,0,40,0.2)');
+  g.fillStyle = s; g.fillRect(0, 0, W, H);
+  return c;
+}
+
+// The owner picked the AI-painted set (2026-11-01), so the hand-drawn set B is off.
+const BUILD_B = false;
+// v3 top bar (owner's reference, 2026-11-01): AI frame bar_01 (1868x338) with its right count box widened by 100 px.
+// Only the plain middle of the box (src x 1550..1645) is stretched, so the box borders stay sharp.
+// v4 (owner: no "Level" compartment on the left, like the reference): cut out the left box (src x 190..452) so the slot
+// starts right after the left cap, then refill the lost length with a plain straight slot piece (src 738..1000, no rocks).
+function barFrameV4(img) {
+  const W = img.width, H = img.height, c = mk(W, H), g = c.getContext('2d');
+  g.drawImage(img, 0, 0, 190, H, 0, 0, 190, H);
+  g.drawImage(img, 452, 0, 548, H, 190, 0, 548, H);   // slot start + straight part up to src 1000
+  g.drawImage(img, 738, 0, W - 738, H, 738, 0, W - 738, H);
+  g.drawImage(img, 190, 0, 72, 132, 190, 0, 72, 132);  // the left pickaxe head reaches past x 190 above the bar
+  return c;
+}
+// v5 (owner: no count box on the right either): one slot along the whole bar. Cut the right box (x 1514..1678) and
+// put a plain straight piece (x 1000..1164) in before the slot's right end, so the right cap stays where it was.
+function barFrameV5(img) {
+  const s = barFrameV4(img), W = s.width, H = s.height, c = mk(W, H), g = c.getContext('2d');
+  g.drawImage(s, 0, 0, 1340, H, 0, 0, 1340, H);          // cut at 1340, just left of the rocks (they start at 1345)
+  g.drawImage(s, 1000, 0, 164, H, 1340, 0, 164, H);
+  g.drawImage(s, 1340, 0, 174, H, 1504, 0, 174, H);     // rocks + slot right end (slot now ends at x 1666)
+  g.drawImage(s, 1678, 0, W - 1678, H, 1678, 0, W - 1678, H);
+  g.drawImage(s, 1606, 0, 72, 132, 1606, 0, 72, 132);   // the right pickaxe head reaches left past x 1678 above the bar
+  return c;
+}
+function barFrameV3(img) {
+  const W = img.width, H = img.height, a = 1550, b = 1645, add = 100, c = mk(W + add, H), g = c.getContext('2d');
+  g.drawImage(img, 0, 0, a, H, 0, 0, a, H);
+  g.drawImage(img, a, 0, b - a, H, a, 0, b - a + add, H);
+  g.drawImage(img, b, 0, W - b, H, b + add, 0, W - b, H);
+  return c;
+}
+
+// Rebirth icon in red (owner: the purple arrows blended into the purple button). Only purple pixels move
+// (hue 250-330, some saturation); the navy outline and white shine stay as they are.
+function recolorRed(img) {
+  const c = mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, dd = mx - mn;
+    if (dd < 0.12 || l < 0.16) continue;
+    const s = dd / (1 - Math.abs(2 * l - 1));
+    let h = mx === r ? ((gg - b) / dd) % 6 : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4; h *= 60; if (h < 0) h += 360;
+    if (h < 250 || h > 330) continue;
+    const nh = 358, ns = Math.min(1, s * 1.1), C = (1 - Math.abs(2 * l - 1)) * ns, X = C * (1 - Math.abs((nh / 60) % 2 - 1)), m = l - C / 2;
+    const [rr, g2, bb] = nh < 60 ? [C, X, 0] : nh < 300 ? [0, 0, C] : [C, 0, X];
+    d[i] = Math.round((rr + m) * 255); d[i + 1] = Math.round((g2 + m) * 255); d[i + 2] = Math.round((bb + m) * 255);
+  }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+
+// preload every image as <img> so the drawing runs synchronously in the load handler (dump-dom waits for load)
+if (BUILD_B) for (const k in ICONS_B) { const im = document.createElement('img'); im.id = 'svg_' + k; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgDoc(ICONS_B[k])); document.body.appendChild(im); }
+for (const k in AI) { const im = document.createElement('img'); im.id = 'ai_' + k; im.src = AI[k]; document.body.appendChild(im); }
+window.addEventListener('load', () => {
+  try {
+    if (BUILD_B) {
+    for (const k in ICONS_B) { const c = mk(256, 256); c.getContext('2d').drawImage(document.getElementById('svg_' + k), 0, 0, 256, 256); put('B/' + k, c); }
+    put('B/btn_purple', buttonB(256, 256, ['#5b2fae', '#8a55e6', '#22104a'], ['rgb(200,140,255)', 'rgb(150,90,255)'], 61, 7));
+    put('B/btn_blue', buttonB(256, 256, ['#1f5cc4', '#3f9cf2', '#0b2457'], ['rgb(140,235,255)', 'rgb(80,170,255)'], 62, 7));
+    put('B/btn_gold', buttonB(256, 256, ['#b5760c', '#eebb32', '#4d3104'], ['rgb(255,236,120)', 'rgb(255,200,60)'], 63, 7));
+    put('B/btn_gray', buttonB(256, 256, ['#666d7c', '#9ea6b5', '#262931'], ['rgb(140,235,255)'], 64, 4));
+    put('B/offer_rainbow', buttonB(500, 220, ['#3b2a6a', '#5a44a0', '#140a2a'], ['rgb(255,90,120)', 'rgb(255,190,70)', 'rgb(255,240,90)', 'rgb(110,255,120)', 'rgb(80,195,255)', 'rgb(180,107,255)'], 65, 22));
+    put('B/offer_gold', buttonB(500, 220, ['#b5760c', '#eebb32', '#4d3104'], ['rgb(255,236,120)', 'rgb(255,200,60)'], 66, 14));
+    put('B/bar_frame', barFrameB());
+    put('B/bar_fill', crystalBar(1472, 80, 21, [[0, '#8ef6ff'], [0.55, '#45b8ff'], [1, '#3f7dff']], ['#16264a', '#24406e', '#0a1226']));
+    }
+    if (AI.icons_03) put('A/rebirth', recolorRed(document.getElementById('ai_icons_03')));
+    if (AI.bar_01) put('A/topbar_frame', barFrameV5(document.getElementById('ai_bar_01')));
+    if (AI.ui_05) put('A/bar_frame', barFrameA(document.getElementById('ai_ui_05')));
+    if (AI.ui_02) put('A/bar_fill', barFillA(document.getElementById('ai_ui_02')));
+    document.getElementById('out').textContent = JSON.stringify(out);
+  } catch (e) { document.getElementById('out').textContent = JSON.stringify({ error: String(e && e.stack || e) }); }
+});
+</script>
+</body></html>

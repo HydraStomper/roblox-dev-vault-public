@@ -1,0 +1,194 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* Gun game UI mockup. v2 (2026-11-03, owner: "more gun style, don't cram the screen"): camo / hazard / ammo-crate
+     plates, weapon icons, stats on dog tags, everything ~15-20% smaller with more room between groups.
+     Layout follows the team's reference (bar + XP buttons at the bottom, Trail in place of Buddy). */
+  html, body { margin: 0; background: #111; }
+  .screen { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: 'Fredoka', sans-serif; font-weight: 700; }
+  .abs { position: absolute; }
+  .t { color: #fff; -webkit-text-stroke: 8px #140d1e; paint-order: stroke fill; text-shadow: 0 4px 0 #140d1e; white-space: nowrap; line-height: 1; }
+  .bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .side { width: 112px; height: 106px; }
+  .side .icon { position: absolute; left: 14px; top: 6px; width: 84px; height: 80px; object-fit: contain; }
+  .side > .t { position: absolute; left: -12px; right: -12px; bottom: -10px; text-align: center; font-size: 26px; -webkit-text-stroke-width: 7px; }
+  .badge { width: 40px; height: 40px; border-radius: 50%; border: 4px solid #140d1e; box-sizing: border-box;
+           background: radial-gradient(circle at 35% 30%, #ff7a7a, #e0192b 60%, #a00d1a); box-shadow: 0 3px 0 #140d1e;
+           display: flex; align-items: center; justify-content: center; }
+  .badge .t { font-size: 26px; -webkit-text-stroke: 6px #140d1e; text-shadow: none; }
+  .price { display: flex; align-items: center; gap: 5px; }
+  .green { color: #7dff4f; }
+  .stat .plate { position: absolute; left: 40px; top: -3px; width: 196px; height: 96px; }
+  .offer { width: 230px; height: 120px; }
+  .xp { width: 144px; height: 98px; }
+  .xp .icon { position: absolute; left: -4px; top: 10px; width: 52px; height: 80px; object-fit: contain; }
+  .xp > .t { position: absolute; left: 48px; top: 34px; font-size: 30px; -webkit-text-stroke-width: 7px; }
+  .xp .price { position: absolute; right: 6px; top: -16px; }
+  .xp .price img { width: 26px; height: 30px; }
+  .xp .price .t { font-size: 24px; -webkit-text-stroke-width: 6px; }
+  /* bar: the plain frame art has one see-through slot at 110,49 610x53 inside LevelBar; the track (empty) and the
+     fill sit behind it, the two gold pistols on top of its ends */
+  #BarTrack { left: 108px; top: 46px; width: 614px; height: 58px; overflow: hidden; }
+  #BarEmpty { left: 0; top: 0; width: 614px; height: 58px; }
+  #BarFill { left: 0; top: 0; width: 83%; height: 58px; overflow: hidden; }
+  #BarFill img { position: absolute; left: 0; top: 0; width: 614px; height: 58px; }
+  .freebadge { border-radius: 16px; border: 4px solid #140d1e; box-sizing: border-box; background: #3fd629; }
+  #FillEdge { right: 0; top: 0; width: 3px; height: 100%; background: rgba(20,13,30,0.7); }
+  .icon { object-fit: contain; }
+</style></head>
+<body>
+<!-- ================================ HUD ================================ -->
+<section class="screen" id="GunHUD">
+  <img id="PreviewBackdrop" class="abs" src="assets/backdrop.jpg" style="left:0;top:0;width:1920px;height:1080px">
+
+  <!-- top centre rebirth bar removed (team, 2026-11-03: "i dont think it really makes sense") -->
+
+  <!-- left: stats on coloured dog tags + buttons -->
+  <div id="RebirthsStat" class="abs stat" style="left:30px;top:138px;width:230px;height:90px">
+    <img class="plate" src="art/dogtag_red.png">
+    <img id="RebirthsIcon" class="abs icon" src="art/rebirth_belt.png" style="left:0;top:2px;width:76px;height:86px">
+    <div id="RebirthsLabel" class="abs t" style="left:100px;top:24px;font-size:44px">2</div>
+  </div>
+  <div id="WinsStat" class="abs stat" style="left:30px;top:234px;width:230px;height:90px">
+    <img class="plate" src="art/dogtag_blue.png">
+    <img id="WinsIcon" class="abs icon" src="art/trophy_rifles.png" style="left:-6px;top:4px;width:88px;height:83px">
+    <div id="WinsLabel" class="abs t" style="left:96px;top:26px;font-size:40px">1.06K</div>
+  </div>
+  <img id="DecoShells" class="abs" src="art/shells.png" style="left:276px;top:520px;width:62px;height:71px;transform:rotate(16deg)">
+  <div id="StoreButton" class="abs side" style="left:38px;top:346px"><img class="bg" src="art/btn_camo_green.png"><img class="icon" src="art/rifle.png"><div class="t">Store</div></div>
+  <div id="TrailButton" class="abs side" style="left:166px;top:346px"><img class="bg" src="art/btn_camo_blue.png"><img class="icon" src="art/tracer.png"><div class="t">Trail</div></div>
+  <div id="RebirthButton" class="abs side" style="left:38px;top:484px"><img class="bg" src="art/btn_hazard_red.png"><img class="icon" src="art/rebirth_belt.png"><div class="t">Rebirth</div>
+    <div class="abs badge" style="right:-16px;top:-10px"><div class="t">!</div></div></div>
+  <div id="RewardsButton" class="abs side" style="left:166px;top:484px"><img class="bg" src="art/btn_camo_purple.png"><img class="icon" src="art/supply_drop.png"><div class="t">Rewards</div>
+    <div class="abs badge" style="right:-16px;top:-10px"><div class="t">!</div></div></div>
+
+  <!-- top right: auto aim + settings -->
+  <div id="AutoAimTitleLabel" class="abs t" style="left:1636px;width:130px;top:18px;text-align:center;font-size:22px;-webkit-text-stroke-width:6px">AUTO AIM</div>
+  <div id="AutoAimButton" class="abs" style="left:1641px;top:44px;width:120px;height:67px">
+    <img class="bg" src="art/toggle_on.png"><div class="abs t" style="left:17px;top:21px;font-size:26px;-webkit-text-stroke-width:7px">ON</div></div>
+  <div id="SettingsButton" class="abs" style="left:1794px;top:30px;width:88px;height:88px">
+    <img class="bg" src="art/plate_red.png"><img class="abs icon" src="art/gear_bullet.png" style="left:15px;top:14px;width:58px;height:57px"></div>
+
+  <!-- right: offers -->
+  <div id="DoubleDamageButton" class="abs offer" style="left:1648px;top:196px">
+    <img class="bg" src="art/offer_camo.png">
+    <img class="abs icon" src="art/fire_bullet.png" style="left:-36px;top:12px;width:96px;height:96px">
+    <div class="abs t" style="left:68px;top:42px;font-size:38px">x2 DMG</div>
+  </div>
+  <div id="DoubleDamagePrice" class="abs price" style="left:1692px;top:324px">
+    <div class="t green" style="font-size:30px">ONLY</div><img src="art/coin.png" style="width:32px;height:36px"><div class="t green" style="font-size:30px">2</div></div>
+  <div id="DoubleWinsButton" class="abs offer" style="left:1648px;top:376px">
+    <img class="bg" src="art/offer_hazard.png">
+    <img class="abs icon" src="art/medal.png" style="left:-22px;top:8px;width:68px;height:102px">
+    <div class="abs t" style="left:58px;top:42px;font-size:38px">x2 Wins</div>
+  </div>
+  <div id="DoubleWinsPrice" class="abs price" style="left:1682px;top:504px">
+    <div class="t green" style="font-size:30px">ONLY</div><img src="art/coin.png" style="width:32px;height:36px"><div class="t green" style="font-size:30px">99</div></div>
+
+  <!-- bottom centre: damage row, level bar, XP buttons -->
+  <div id="AmmoStat" class="abs" style="left:690px;top:778px;display:flex;align-items:center;gap:6px">
+    <img id="AmmoIcon" class="icon" src="art/magazine.png" style="width:30px;height:41px">
+    <div id="AmmoLabel" class="t" style="font-size:30px">36/36</div>
+  </div>
+  <div id="DamageLabel" class="abs t" style="left:660px;width:600px;top:776px;text-align:center;font-size:38px">673K Damage</div>
+  <div id="DamageMultiStat" class="abs" style="left:1106px;top:774px;display:flex;align-items:center;gap:4px">
+    <img id="DamageMultiIcon" class="icon" src="art/fire_bullet.png" style="width:44px;height:44px">
+    <div id="DamageMultiLabel" class="t" style="font-size:30px;color:#ff6a4d">x4 DMG</div>
+  </div>
+  <!-- level bar: one small gold pistol on each side (team + owner, 2026-11-03: "the guns are too big") -->
+  <div id="LevelBar" class="abs" style="left:545px;top:812px;width:830px;height:134px">
+    <div id="BarTrack" class="abs">
+      <img id="BarEmpty" class="abs" src="art/bar_empty.png">
+      <div id="BarFill" class="abs"><img src="art/bar_fill.png"><div id="FillEdge" class="abs"></div></div>
+    </div>
+    <img id="BarFrame" class="abs" src="art/bar_frame_plain.png" style="left:72px;top:16px;width:686px;height:118px">
+    <img id="LeftPistolIcon" class="abs icon" src="art/pistol_gold_left.png" style="left:0;top:0;width:112px;height:115px">
+    <img id="RightPistolIcon" class="abs icon" src="art/pistol_gold.png" style="left:718px;top:0;width:112px;height:115px">
+    <div id="LevelLabel" class="abs t" style="left:128px;top:59px;font-size:32px">Level 111</div>
+    <div id="ProgressLabel" class="abs t" style="right:126px;top:61px;font-size:27px">31.8K / 38.5K Damage</div>
+  </div>
+  <!-- auto shoot next to the bar (team + owner, 2026-11-03): a free one with a 15 min timer on top, the paid one
+       below; they replace the bottom-right boost timer -->
+  <!-- free one, shown while its timer runs: the whole box goes dark, the timer stays bright (owner, from the team's
+       reference). When the timer ends: hide CooldownShade and FreeAutoShootTimerLabel, set the icon to clicker.png -->
+  <div id="FreeAutoShootButton" class="abs" style="left:1420px;top:777px;width:236px;height:104px">
+    <img class="bg" src="art/plate_purple_wide.png">
+    <div id="FreeAutoShootLabel" class="abs t" style="left:48px;width:182px;top:18px;text-align:center;font-size:27px;-webkit-text-stroke-width:7px">Auto Shoot</div>
+    <div id="CooldownShade" class="abs" style="left:4px;top:4px;width:228px;height:96px;border-radius:16px;background:rgba(20,13,30,0.58)"></div>
+    <img id="FreeAutoShootIcon" class="abs icon" src="art/clicker_dim.png" style="left:-40px;top:0;width:86px;height:100px">
+    <div id="FreeBadge" class="abs freebadge" style="left:58px;top:-18px;width:80px;height:34px">
+      <div id="FreeLabel" class="abs t" style="left:0;width:72px;top:4px;text-align:center;font-size:22px;-webkit-text-stroke-width:6px">FREE</div></div>
+    <div id="FreeAutoShootTimerLabel" class="abs t" style="left:48px;width:182px;top:48px;text-align:center;font-size:46px;color:#ffd21f">15:00</div>
+  </div>
+  <!-- paid one: rainbow (owner) -->
+  <div id="AutoShootButton" class="abs" style="left:1420px;top:893px;width:236px;height:104px">
+    <img class="bg" src="art/plate_rainbow_wide.png">
+    <img id="AutoShootIcon" class="abs icon" src="art/clicker.png" style="left:-40px;top:0;width:86px;height:100px">
+    <div id="AutoShootLabel" class="abs t" style="left:48px;width:182px;top:35px;text-align:center;font-size:33px">Auto Shoot</div>
+  </div>
+  <div id="XP1Button" class="abs xp" style="left:657px;top:952px"><img class="bg" src="art/crate_green.png"><img class="icon" src="art/bullet.png"><div class="t">+5M</div>
+    <div class="price"><img src="art/coin.png"><div class="t green">24</div></div></div>
+  <div id="XP2Button" class="abs xp" style="left:811px;top:952px"><img class="bg" src="art/crate_blue.png"><img class="icon" src="art/bullets.png"><div class="t">+50M</div>
+    <div class="price"><img src="art/coin.png"><div class="t green">79</div></div></div>
+  <div id="XP3Button" class="abs xp" style="left:965px;top:952px"><img class="bg" src="art/crate_purple.png"><img class="icon" src="art/ammo_box.png"><div class="t">+500M</div>
+    <div class="price"><img src="art/coin.png"><div class="t green">399</div></div></div>
+  <div id="XP4Button" class="abs xp" style="left:1119px;top:952px"><img class="bg" src="art/crate_gold.png"><img class="icon" src="art/gold_crate.png"><div class="t">+5B</div>
+    <div class="price"><img src="art/coin.png"><div class="t green">799</div></div></div>
+
+  <!-- bottom left: potions -->
+  <div id="DamagePotionButton" class="abs" style="left:34px;top:956px;width:80px;height:96px">
+    <img class="abs icon" src="art/potion_red.png" style="left:2px;top:0;width:76px;height:94px">
+    <div class="abs t" style="left:44px;top:60px;font-size:26px;-webkit-text-stroke-width:7px">x2</div></div>
+  <div id="EnergyPotionButton" class="abs" style="left:124px;top:956px;width:80px;height:96px">
+    <img class="abs icon" src="art/potion_blue.png" style="left:2px;top:0;width:76px;height:94px">
+    <div class="abs t" style="left:44px;top:60px;font-size:26px;-webkit-text-stroke-width:7px">x2</div></div>
+</section>
+
+<!-- =========================== REBIRTH WINDOW =========================== -->
+<!-- 2026-11-03, owner: "make an actual frame with things inside", layout from their reference (Rebirth 2 -> 3 boosts,
+     level requirement bar, Rebirth / Skip). Replaces the empty BaseWindow. Armored window art: art/window_armored.png;
+     its navy inner panel spans x 77-1024, y 176-618 at this size, so everything inside stays in that box. -->
+<section class="screen" id="RebirthWindow">
+  <img id="PreviewBackdrop" class="abs" src="assets/backdrop.jpg" style="left:0;top:0;width:1920px;height:1080px">
+  <div id="MainWindow" class="abs" style="left:410px;top:197px;width:1100px;height:686px">
+    <img class="bg" src="art/window_armored.png">
+    <img id="TitleIcon" class="abs icon" src="art/rebirth_belt.png" style="left:345px;top:15px;width:70px;height:78px">
+    <div id="TitleLabel" class="abs t" style="left:350px;width:400px;top:23px;text-align:center;font-size:62px">Rebirth</div>
+    <!-- close: bright red, big white X, hanging off the top-right corner so it stands out from the red title bar
+         (team, 2026-11-03: "make the x red or more apparent") -->
+    <div id="CloseButton" class="abs" style="left:1018px;top:-16px;width:108px;height:108px">
+      <img class="bg" src="art/close.png"><div class="abs t" style="left:0;width:108px;top:17px;text-align:center;font-size:74px;-webkit-text-stroke-width:10px">X</div></div>
+
+    <div id="CurrentRebirthLabel" class="abs t" style="left:138px;width:360px;top:182px;text-align:center;font-size:44px">Rebirth 2</div>
+    <div id="NextRebirthLabel" class="abs t" style="left:602px;width:360px;top:182px;text-align:center;font-size:44px">Rebirth 3</div>
+    <div id="CurrentBoost" class="abs" style="left:148px;top:228px;width:340px;height:89px">
+      <img class="bg" src="art/plate_green_long.png"><div class="abs t" style="left:0;width:340px;top:24px;text-align:center;font-size:42px">2x Damage</div></div>
+    <img id="ArrowIcon" class="abs icon" src="art/bullet.png" style="left:525px;top:218px;width:50px;height:108px;transform:rotate(90deg)">
+    <div id="NextBoost" class="abs" style="left:612px;top:228px;width:340px;height:89px">
+      <img class="bg" src="art/plate_green_long.png"><div class="abs t" style="left:0;width:340px;top:24px;text-align:center;font-size:42px">2.5x Damage</div></div>
+
+    <!-- requirement: the bar's fill is a clipping frame, set ReqFill's width to the progress -->
+    <div id="RequirementPanel" class="abs" style="left:120px;top:325px;width:860px;height:176px">
+      <img class="bg" src="art/info_panel.png">
+      <div id="RequirementLabel" class="abs t" style="left:0;width:860px;top:42px;text-align:center;font-size:36px;-webkit-text-stroke-width:7px">Requires Level 86 to rebirth</div>
+      <div id="ReqBar" class="abs" style="left:70px;top:88px;width:720px;height:46px;box-sizing:border-box;border:4px solid #140d1e;border-radius:12px;overflow:hidden;background:#140d1e">
+        <img id="ReqEmpty" class="abs" src="art/bar_empty.png" style="left:0;top:0;width:712px;height:38px">
+        <div id="ReqFill" class="abs" style="left:0;top:0;width:100%;height:38px;overflow:hidden"><img id="ReqFillImage" class="abs" src="art/bar_fill.png" style="left:0;top:0;width:712px;height:38px"></div>
+        <div id="ReqLabel" class="abs t" style="left:0;width:712px;top:3px;text-align:center;font-size:32px;-webkit-text-stroke-width:7px">Level 111/86</div>
+      </div>
+    </div>
+
+    <div id="RebirthButton" class="abs" style="left:175px;top:511px;width:360px;height:98px">
+      <img class="bg" src="art/btn_hazard_long.png"><div class="abs t" style="left:0;width:360px;top:25px;text-align:center;font-size:48px">Rebirth</div></div>
+    <div id="SkipButton" class="abs" style="left:565px;top:514px;width:360px;height:92px">
+      <img class="bg" src="art/btn_red_long.png">
+      <div id="SkipRow" class="abs" style="left:0;width:360px;top:22px;height:48px;display:flex;align-items:center;justify-content:center;gap:12px">
+        <div id="SkipLabel" class="t" style="font-size:46px">Skip</div>
+        <img id="SkipCoinIcon" class="icon" src="art/coin.png" style="width:38px;height:42px">
+        <div id="SkipPriceLabel" class="t" style="font-size:42px">49</div>
+      </div>
+    </div>
+  </div>
+</section>
+</body></html>

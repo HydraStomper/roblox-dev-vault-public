@@ -1,0 +1,201 @@
+--!strict
+-- AdminServer: the owner's panel, in both places. Every action is checked here against Config.Admins, so the panel on the client gives nobody anything.
+-- Run actions go through the game's real functions. A run touched by the panel never counts for Fastest Clears.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local RemoteGuard = require(ServerScriptService:WaitForChild("Lib"):WaitForChild("RemoteGuard"))
+local Progression = require(script.Parent.ProgressionServer)
+local Looks = require(script.Parent.LooksServer)
+
+local Admin = {}
+
+local actions: { [string]: (Player, Player, number) -> () } = {}
+
+local function say(player: Player, text: string, kind: string?)
+	Remotes.Get("Toast"):FireClient(player, text, kind or "win")
+end
+
+-- ---- both places
+function actions.gems(admin, target, n)
+	Progression.AddGems(target, n)
+	Progression.Sync(target)
+	say(admin, "+" .. n .. " Gems for " .. target.Name)
+end
+
+function actions.class(admin, target)
+	local d = Progression.Data(target)
+	if not d then return end
+	local i = (Config.ClassIndex[d.class] or 0) % #Config.Classes + 1
+	d.class = Config.Classes[i].id
+	Progression.Sync(target)
+	Progression.ClassChanged:Fire(target)
+	say(admin, target.Name .. " is now " .. Config.Classes[i].name)
+end
+
+function actions.cosmetics(admin, target)
+	local d = Progression.Data(target)
+	if not d then return end
+	for _, c in Config.Cosmetics do d.cosmetics[c.id] = true end
+	Progression.Sync(target)
+	Looks.Refresh(target)
+	say(admin, "All cosmetics for " .. target.Name)
+end
+
+function actions.passes(admin, target)
+	local have = Progression.Passes[target.UserId] or {}
+	for _, p in Config.Passes do have[p.id] = true end
+	Progression.Passes[target.UserId] = have
+	Progression.Sync(target)
+	Looks.Refresh(target)
+	say(admin, "All passes for " .. target.Name .. ", until they leave")
+end
+
+function actions.tutorial(admin, target)
+	local d = Progression.Data(target)
+	if not d then return end
+	d.tutorial = false
+	d.tutorialStarted = false
+	Progression.Sync(target)
+	say(admin, "Tutorial plays again on the next run")
+end
+
+function actions.rewards(admin, target)
+	local d = Progression.Data(target)
+	if not d then return end
+	d.groupClaimed = false
+	d.daily = { day = 0, last = 0 }
+	Progression.Sync(target)
+	say(admin, "Daily and Group rewards reset")
+end
+
+function actions.kick(admin, target)
+	if target == admin then
+		say(admin, "Pick another player first", "warn")
+		return
+	end
+	target:Kick("The game's owner removed you from this server.")
+	say(admin, "Removed " .. target.Name)
+end
+
+-- ---- run only
+local function runActions()
+	local RunManager = require(script.Parent.RunManager)
+	local Flock = require(script.Parent.FlockServer)
+	local Shear = require(script.Parent.ShearServer)
+
+	function actions.coins(admin, target, n)
+		RunManager.AddCoins(target, n)
+		say(admin, "+" .. n .. " Coins for " .. target.Name)
+	end
+
+	function actions.gate(admin, target)
+		local p = RunManager.Current()
+		if p >= 8 then
+			say(admin, "Every field is open", "warn")
+			return
+		end
+		RunManager.AddCoins(target, Config.Pastures[p].gate)
+		RunManager.OpenGate(target, p)
+	end
+
+	-- step between the fields that are open
+	function actions.field(_admin, target, step)
+		local now = (target:GetAttribute("AdminField") or RunManager.Current()) :: number
+		local p = math.clamp(now + step, 1, RunManager.Current())
+		target:SetAttribute("AdminField", p)
+		local at = (ReplicatedStorage:FindFirstChild("RunState") :: Configuration):GetAttribute("Press" .. p) :: Vector3
+		if target.Character then target.Character:PivotTo(CFrame.new(at + Vector3.new(0, 7, 18))) end
+	end
+
+	-- through the real shearing code, so counts, gems and the Index all fill. The wool goes nowhere: it would only overflow the basket.
+	function actions.clear(admin, target)
+		local p = RunManager.Current()
+		local rp = RunManager.RP(target)
+		if not rp then return end
+		local n = 0
+		for _, s in Flock.ByPasture[p] do
+			if s.left > 0 then
+				for i = 1, s.tufts do
+					rp.carry = 0
+					Shear.Hit(s, i, 255, target)
+				end
+				n += 1
+				task.wait()
+			end
+		end
+		rp.carry, rp.bags = 0, {}
+		RunManager.CarryChanged(target)
+		say(admin, "Sheared " .. n .. " sheep")
+	end
+
+	function actions.gear(admin, target)
+		local rp = RunManager.RP(target)
+		if not rp then return end
+		rp.tool = Config.Tools[#Config.Tools].id
+		rp.carrier = Config.Carriers[#Config.Carriers].id
+		rp.helpers.FluffBomb = true
+		for _, u in Config.Upgrades do rp.upgrades[u.id] = u.levels end
+		Shear.GiveTools(target)
+		RunManager.Refresh(target)
+		say(admin, "Best tool, basket and upgrades for " .. target.Name)
+	end
+
+	function actions.speed(admin, target)
+		local on = not target:GetAttribute("AdminFast")
+		target:SetAttribute("AdminFast", on)
+		RunManager.Refresh(target)
+		say(admin, if on then "Fast walk on" else "Fast walk off")
+	end
+
+	local function shearMega(target: Player, keep: number)
+		local s = Flock.Sheep[Config.MegaId]
+		if not s then return end
+		for i = 1, s.tufts do
+			if s.left <= keep then break end
+			if buffer.readu8(s.hp, i - 1) > 0 then
+				Shear.Hit(s, i, 255, target)
+				if s.left % 40 == 0 then task.wait() end
+			end
+		end
+	end
+
+	function actions.mega(admin, target)
+		shearMega(target, 10)
+		say(admin, "The Mega Ram has 10 tufts left")
+	end
+
+	function actions.finish(_admin, target)
+		shearMega(target, 0)
+	end
+end
+
+function Admin.Init() end
+
+function Admin.Start()
+	local inRun = script.Parent:FindFirstChild("RunManager") ~= nil
+	if inRun then runActions() end
+	RemoteGuard.Bind(Remotes.Get("Admin"), {
+		minInterval = 0.2,
+		validate = function(player, action, userId, amount)
+			return Config.Admins[player.UserId] == true and type(action) == "string" and actions[action] ~= nil
+				and RemoteGuard.IsNumber(userId) and RemoteGuard.IsNumber(amount, -10, 10000000)
+		end,
+		handler = function(player, action, userId, amount)
+			local target = Players:GetPlayerByUserId(userId)
+			if not target then
+				say(player, "That player left", "warn")
+				return
+			end
+			if inRun then require(script.Parent.RunManager).Run.admin = true end
+			print("[Admin] " .. player.Name .. " " .. action .. " " .. target.Name .. " " .. amount)
+			actions[action](player, target, amount)
+		end,
+	})
+end
+
+return Admin

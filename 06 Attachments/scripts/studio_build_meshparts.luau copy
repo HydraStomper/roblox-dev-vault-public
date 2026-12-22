@@ -1,0 +1,30 @@
+-- Studio side of the Blender -> Roblox export (see "Blender to Roblox Export" and "Blender Builder Library").
+-- Run with execute_luau (Edit mode). JSON comes from blender_asset_lib.export_parts_json, served on 127.0.0.1:8765.
+-- NOTE: this cleaned copy follows the logic that built the burger and the nine smashers; the exact text has not been re-run.
+local HS = game:GetService("HttpService")
+local AS = game:GetService("AssetService")
+
+local URL = "http://127.0.0.1:8765/asset.json"      -- file written by export_parts_json
+local ASSET_NAME = "Asset"
+local ORIGIN = Vector3.new(0, 2, 0)                  -- where the asset's base centre goes
+local PARENT = workspace
+
+local data = HS:JSONDecode(HS:GetAsync(URL))
+local model = Instance.new("Model")
+model.Name = ASSET_NAME
+
+for _, p in ipairs(data.parts) do
+	local em = AS:CreateEditableMesh()
+	local ids = {}
+	for i, v in ipairs(p.v) do ids[i] = em:AddVertex(Vector3.new(v[1], v[2], v[3])) end
+	for _, f in ipairs(p.f) do em:AddTriangle(ids[f[1] + 1], ids[f[2] + 1], ids[f[3] + 1]) end
+	local part = AS:CreateMeshPartAsync(Content.fromObject(em))
+	part.Name = (p.name:gsub("^[%w]+_", ""))         -- drop the set prefix
+	part.Anchored = true
+	part.Material = Enum.Material.SmoothPlastic
+	part.Color = Color3.new(math.clamp(p.color[1], 0, 1), math.clamp(p.color[2], 0, 1), math.clamp(p.color[3], 0, 1)) -- raw linear
+	part.Parent = model
+	part.Position = ORIGIN                           -- SAME position for every part: the mesh origin is the Blender origin
+end
+model.Parent = PARENT
+return ("built %s with %d parts"):format(ASSET_NAME, #data.parts)

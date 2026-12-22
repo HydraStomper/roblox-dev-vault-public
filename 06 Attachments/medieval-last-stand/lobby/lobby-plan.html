@@ -1,0 +1,224 @@
+<title>Sky Lobby Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito+Sans:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one column, the plan first and large, then the zone key, side view, rules and the builder's checklist. */
+:root {
+  --bg: #f3efe6; --panel: #fffdf8; --ink: #24201a; --muted: #6b6253; --line: #d9d0bf;
+  --grass: #7fb35a; --grass-dark: #5c8f3e; --path: #c9a777; --stone: #9a9184; --water: #5aa9d6;
+  --gold: #b8862e; --crimson: #9b2c2c; --wood: #7a5230; --tree: #3f7d3a; --glass: #8fd3f0;
+  --display: "Cinzel", Georgia, serif; --body: "Nunito Sans", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #16140f; --panel: #201d16; --ink: #efe6d2; --muted: #a99d86; --line: #3a342a;
+  --grass: #6c9f4b; --grass-dark: #4f7f34; --path: #b8956a; --stone: #857c70; --water: #4b98c5;
+  --gold: #e1b456; --crimson: #c44a4a; --wood: #8a6038; --tree: #3a7034; --glass: #7cc3e2; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #16140f; --panel: #201d16; --ink: #efe6d2; --muted: #a99d86; --line: #3a342a;
+  --grass: #6c9f4b; --grass-dark: #4f7f34; --path: #b8956a; --stone: #857c70; --water: #4b98c5;
+  --gold: #e1b456; --crimson: #c44a4a; --wood: #8a6038; --tree: #3a7034; --glass: #7cc3e2; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px }
+main { max-width: 980px; margin: 0 auto; display: grid; gap: 28px }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: .02em }
+h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 800 }
+h2 { font-size: 22px; font-weight: 800 }
+p { margin: 0; max-width: 68ch }
+.lede { display: grid; gap: 10px }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold) }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 14px }
+.facts b { color: var(--ink); font-variant-numeric: tabular-nums }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px }
+figcaption { color: var(--muted); font-size: 14px }
+.scroll { overflow-x: auto }
+svg { display: block; width: 100%; height: auto }
+svg text { font-family: var(--body); fill: var(--ink) }
+.plan { min-width: 560px }
+section { display: grid; gap: 12px }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 640px }
+th, td { text-align: left; vertical-align: top; padding: 10px 10px; border-bottom: 1px solid var(--line) }
+th { font: 600 12px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+td.n { font: 800 18px/1 var(--display); color: var(--gold); width: 36px }
+td code, li code, p code { font-family: var(--mono); font-size: 13px; background: color-mix(in srgb, var(--gold) 14%, transparent); padding: 1px 5px; border-radius: 4px; white-space: nowrap }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; min-width: 0 }
+.card h3 { margin: 0; font: 800 16px/1.3 var(--body) }
+ul { margin: 0; padding-left: 20px; display: grid; gap: 6px }
+.check li { list-style: none; position: relative; padding-left: 4px }
+.check li::before { content: ""; position: absolute; left: -20px; top: 6px; width: 12px; height: 12px; border: 2px solid var(--gold); border-radius: 3px }
+</style>
+
+<main>
+  <header class="lede">
+    <span class="eyebrow">Medieval Last Stand · build reference</span>
+    <h1>Sky Lobby Plan</h1>
+    <p>A round island that floats above the south edge of the Map V1 arena. Players spawn in the middle, see every station from where they stand, and look down on the fight from the north balcony. When a match starts, everyone not in AFK mode is teleported to the spawn pads below, and knocked-out players come back here to watch.</p>
+    <div class="facts">
+      <span>Island <b>180 studs</b> across</span>
+      <span>Floor at <b>Y 260</b> (about 235 above the meadow)</span>
+      <span>Centre over <b>X 0, Z 300</b></span>
+      <span>Spawn to any station: <b>under 70 studs</b> (about 4 s walk)</span>
+    </div>
+  </header>
+
+  <figure>
+    <div class="scroll">
+    <svg class="plan" viewBox="0 0 800 820" role="img" aria-label="Top-down plan of the sky lobby island with eight numbered zones">
+      <defs>
+        <pattern id="grassTex" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="var(--grass)"/><path d="M3 12 l2 -4 M10 6 l2 -4" stroke="var(--grass-dark)" stroke-width="1.4"/></pattern>
+      </defs>
+      <!-- north arrow + arena direction -->
+      <g transform="translate(400 18)">
+        <path d="M0 0 L10 22 L0 17 L-10 22 Z" fill="var(--crimson)"/>
+        <text x="16" y="17" font-size="14" font-weight="800">N · ARENA BELOW THIS WAY</text>
+      </g>
+      <!-- island: cliff rim then grass -->
+      <circle cx="400" cy="420" r="366" fill="var(--stone)"/>
+      <circle cx="400" cy="420" r="358" fill="url(#grassTex)"/>
+      <!-- safety wall along the edge (dashed = low wall + invisible wall), open at the balcony -->
+      <path d="M 159 156 A 358 358 0 1 0 641 156" fill="none" stroke="var(--wood)" stroke-width="6" stroke-dasharray="14 8"/>
+      <!-- paths: 12 studs wide -->
+      <g fill="var(--path)">
+        <rect x="376" y="130" width="48" height="230"/>
+        <rect x="376" y="480" width="48" height="190"/>
+        <rect x="150" y="396" width="190" height="48"/>
+        <rect x="460" y="396" width="190" height="48"/>
+        <path d="M424 470 L560 572 L590 548 L446 446 Z"/>
+        <path d="M376 470 L240 572 L210 548 L354 446 Z"/>
+      </g>
+      <!-- 1 spawn plaza -->
+      <circle cx="400" cy="420" r="80" fill="var(--path)" stroke="var(--stone)" stroke-width="4"/>
+      <circle cx="400" cy="420" r="24" fill="var(--glass)" stroke="var(--gold)" stroke-width="3"/>
+      <g fill="var(--wood)"><rect x="352" y="356" width="22" height="7" rx="2"/><rect x="426" y="356" width="22" height="7" rx="2"/><rect x="352" y="478" width="22" height="7" rx="2"/><rect x="426" y="478" width="22" height="7" rx="2"/></g>
+      <!-- 2 balcony -->
+      <path d="M 280 140 L 520 140 L 540 66 Q 400 40 260 66 Z" fill="var(--stone)"/>
+      <path d="M 260 66 Q 400 40 540 66" fill="none" stroke="var(--glass)" stroke-width="7"/>
+      <!-- 3 shop -->
+      <rect x="110" y="368" width="120" height="104" rx="6" fill="var(--crimson)"/>
+      <rect x="118" y="376" width="104" height="22" fill="var(--gold)" opacity=".85"/>
+      <!-- 4 armory -->
+      <rect x="570" y="368" width="120" height="104" rx="6" fill="var(--wood)"/>
+      <g stroke="var(--stone)" stroke-width="4"><line x1="588" y1="388" x2="588" y2="452"/><line x1="606" y1="388" x2="606" y2="452"/><line x1="624" y1="388" x2="624" y2="452"/></g>
+      <!-- 5 locker -->
+      <rect x="560" y="560" width="96" height="84" rx="6" fill="var(--gold)"/>
+      <rect x="590" y="574" width="36" height="56" rx="3" fill="var(--glass)"/>
+      <!-- 6 training yard -->
+      <rect x="140" y="548" width="148" height="116" rx="6" fill="var(--path)" stroke="var(--wood)" stroke-width="4"/>
+      <g fill="var(--wood)"><circle cx="176" cy="596" r="9"/><circle cx="214" cy="596" r="9"/><circle cx="252" cy="596" r="9"/><rect x="160" y="634" width="110" height="10" rx="2"/></g>
+      <!-- 7 leaderboards -->
+      <g fill="var(--wood)"><rect x="336" y="540" width="48" height="10" rx="2"/><rect x="416" y="540" width="48" height="10" rx="2"/></g>
+      <!-- 8 AFK campfire -->
+      <circle cx="400" cy="706" r="44" fill="var(--path)" stroke="var(--stone)" stroke-width="3"/>
+      <circle cx="400" cy="706" r="11" fill="var(--crimson)"/>
+      <g fill="var(--wood)"><rect x="362" y="676" width="20" height="8" rx="3" transform="rotate(-30 372 680)"/><rect x="418" y="676" width="20" height="8" rx="3" transform="rotate(30 428 680)"/><rect x="390" y="736" width="20" height="8" rx="3"/></g>
+      <!-- waterfall pond off the east cliff -->
+      <path d="M 700 250 q 30 10 40 40 q -20 28 -54 20 q -24 -22 14 -60 Z" fill="var(--water)"/>
+      <path d="M 742 286 L 770 300" stroke="var(--water)" stroke-width="10" stroke-linecap="round"/>
+      <!-- tree ring (no trees between the balcony ends so the view stays open) -->
+      <g fill="var(--tree)">
+        <circle cx="120" cy="250" r="22"/><circle cx="88" cy="330" r="20"/><circle cx="72" cy="470" r="20"/><circle cx="92" cy="540" r="18"/>
+        <circle cx="120" cy="690" r="22"/><circle cx="200" cy="730" r="18"/><circle cx="292" cy="756" r="20"/><circle cx="508" cy="756" r="20"/>
+        <circle cx="600" cy="730" r="18"/><circle cx="680" cy="690" r="22"/><circle cx="716" cy="560" r="18"/><circle cx="728" cy="470" r="20"/>
+        <circle cx="200" cy="170" r="18"/><circle cx="600" cy="170" r="18"/><circle cx="160" cy="210" r="14"/>
+      </g>
+      <g fill="var(--stone)"><ellipse cx="108" cy="610" rx="14" ry="10"/><ellipse cx="690" cy="370" rx="12" ry="9"/><ellipse cx="250" cy="760" rx="10" ry="7"/></g>
+      <!-- zone numbers -->
+      <g font-family="Cinzel, Georgia, serif" font-weight="800" font-size="20" text-anchor="middle">
+        <g><circle cx="400" cy="420" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="400" y="427">1</text></g>
+        <g><circle cx="400" cy="96" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="400" y="103">2</text></g>
+        <g><circle cx="170" cy="436" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="170" y="443">3</text></g>
+        <g><circle cx="660" cy="436" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="660" y="443">4</text></g>
+        <g><circle cx="560" cy="560" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="560" y="567">5</text></g>
+        <g><circle cx="214" cy="626" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="214" y="633">6</text></g>
+        <g><circle cx="400" cy="545" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="400" y="552">7</text></g>
+        <g><circle cx="400" cy="706" r="15" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"/><text x="400" y="713">8</text></g>
+      </g>
+      <!-- scale bar: 4 px = 1 stud -->
+      <g transform="translate(40 790)">
+        <rect width="200" height="8" fill="var(--ink)"/><rect width="100" height="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="1"/>
+        <text x="0" y="-6" font-size="13">0</text><text x="100" y="-6" font-size="13" text-anchor="middle">25</text><text x="200" y="-6" font-size="13" text-anchor="middle">50 studs</text>
+      </g>
+      <text x="760" y="800" font-size="13" text-anchor="end" fill="var(--muted)">dashed brown = low wall + invisible wall</text>
+    </svg>
+    </div>
+    <figcaption>Top-down, north up. 4 px = 1 stud. Paths are 12 studs wide. The numbers match the zone list below.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Zones</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th></th><th>Zone</th><th>Size (studs)</th><th>What is there</th><th>Name it (for the code)</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><b>Spawn plaza</b><br>centre</td><td>40 round, spawn pad 12 round</td><td>Glowing spawn pad, four benches, a big wooden sign facing south with the match timer. Everyone starts here and every other zone can be seen from it.</td><td><code>LobbySpawn</code> tag on the spawn part</td></tr>
+        <tr><td class="n">2</td><td><b>Viewing balcony</b><br>north edge</td><td>60 wide, 20 deep</td><td>Stone floor out over the cliff, glass rail 4 high. Knocked-out players stand here and watch the match below. No trees in front of it.</td><td><code>LobbyBalcony</code></td></tr>
+        <tr><td class="n">3</td><td><b>Shop stall</b><br>west</td><td>30 × 26</td><td>Market stall with a crimson cloth roof and gold trim, a crate pile and a spin wheel on the back wall.</td><td><code>LobbyShop</code> + prompt, opens the Shop</td></tr>
+        <tr><td class="n">4</td><td><b>Armory</b><br>east</td><td>30 × 26</td><td>Wooden shed open to the plaza, weapon racks with the 5 weapons and a shield. Pick your 2 weapons here.</td><td><code>LobbyArmory</code> + prompt, opens Loadout</td></tr>
+        <tr><td class="n">5</td><td><b>Locker tent</b><br>south-east</td><td>24 × 21</td><td>Small gold tent with a tall mirror and an armor stand. Try on armor looks.</td><td><code>LobbyLocker</code> + prompt, opens Locker</td></tr>
+        <tr><td class="n">6</td><td><b>Training yard</b><br>south-west</td><td>37 × 29</td><td>Fenced dirt yard with 3 straw dummies and a mastery board. Dummies are for trying weapons later; the board opens Mastery now.</td><td><code>LobbyTraining</code> + prompt, opens Mastery</td></tr>
+        <tr><td class="n">7</td><td><b>Leaderboards</b><br>south of plaza</td><td>2 boards, 12 wide, 10 tall</td><td>Two tall wooden boards facing the plaza: Most Wins and Highest Level.</td><td><code>BoardWins</code>, <code>BoardLevel</code></td></tr>
+        <tr><td class="n">8</td><td><b>AFK campfire</b><br>south edge</td><td>22 round</td><td>Quiet corner: campfire and three log seats. A calm place to sit while AFK mode is on.</td><td><code>LobbyCampfire</code></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Side view: the lobby island floats 235 studs above the meadow, above the forest, looking north at the spawn pads" style="min-width:600px">
+      <rect x="0" y="250" width="900" height="50" fill="var(--grass-dark)"/>
+      <g fill="var(--tree)"><path d="M520 250 l18 -60 l18 60 Z"/><path d="M560 250 l20 -70 l20 70 Z"/><path d="M610 250 l18 -62 l18 62 Z"/><path d="M660 250 l20 -72 l20 72 Z"/><path d="M710 250 l18 -60 l18 60 Z"/><path d="M80 250 l18 -60 l18 60 Z"/></g>
+      <rect x="230" y="242" width="260" height="8" fill="var(--grass)"/>
+      <g fill="var(--glass)"><rect x="250" y="238" width="22" height="5"/><rect x="420" y="238" width="22" height="5"/></g>
+      <path d="M335 248 l22 -18 l12 8 l-6 10 Z" fill="var(--water)" opacity=".9"/>
+      <text x="360" y="278" font-size="14" text-anchor="middle">Meadow and spawn pads (Y about 25)</text>
+      <path d="M600 60 L840 60 L820 92 L780 120 L700 128 L640 104 Z" fill="var(--stone)"/>
+      <rect x="600" y="52" width="240" height="10" fill="var(--grass)"/>
+      <rect x="600" y="36" width="5" height="18" fill="var(--glass)"/>
+      <line x1="603" y1="46" x2="360" y2="236" stroke="var(--gold)" stroke-width="2.5" stroke-dasharray="8 6"/>
+      <text x="720" y="30" font-size="15" font-weight="800" text-anchor="middle">Sky lobby, floor Y 260</text>
+      <text x="470" y="130" font-size="13" fill="var(--muted)">balcony view down to the fight</text>
+      <g stroke="var(--ink)" stroke-width="1.5"><line x1="870" y1="57" x2="870" y2="250"/><line x1="862" y1="57" x2="878" y2="57"/><line x1="862" y1="250" x2="878" y2="250"/></g>
+      <text x="862" y="160" font-size="13" text-anchor="end">235</text>
+      <text x="610" y="210" font-size="13" fill="var(--muted)">forest tops about Y 195</text>
+      <text x="20" y="24" font-size="13" fill="var(--muted)">south ←</text><text x="880" y="290" font-size="13" text-anchor="end" fill="var(--muted)">(not to scale sideways)</text>
+    </svg>
+    </div>
+    <figcaption>Side view. The island sits above the forest tops at the south end of Map V1, so the balcony looks north and down onto the spawn ring and the centre horn.</figcaption>
+  </figure>
+
+  <div class="two">
+    <div class="card">
+      <h3>Keep it simple for kids</h3>
+      <ul>
+        <li>Every station can be seen from the spawn pad. No hidden rooms, no dead ends.</li>
+        <li>Each station has a big sign with a picture on it (bag, sword, helmet, banner), the same pictures as the UI buttons.</li>
+        <li>Nobody can fall off: a low wall or fence on the edge plus an invisible wall 20 studs high. The balcony gets the glass rail.</li>
+        <li>Wide paths (12 studs) and flat ground. No jumping needed to reach anything.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Look and style</h3>
+      <ul>
+        <li>Same painted nature look as Map V1: the same grass, dirt paths and forest trees.</li>
+        <li>Use the owner's assets: the painted rocks, the leaf-card trees and the cartoony waterfall pouring off the east cliff.</li>
+        <li>Medieval wood and stone for the stalls, crimson cloth and gold trim to match the UI.</li>
+        <li>Underside of the island: a rocky cliff shape with a few hanging roots, so it reads as floating from the arena.</li>
+      </ul>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Builder checklist</h2>
+    <ul class="check">
+      <li>Build it in Map V1, above the south edge of the arena (centre about X 0, Y 260, Z 300). Keep it in its own Model named <code>Lobby</code>.</li>
+      <li>One spawn part in the middle of the plaza with the tag <code>LobbySpawn</code>. The game drops players there after a match.</li>
+      <li>Each station gets one ProximityPrompt on a part named as in the zone list, so the menus can be wired to it.</li>
+      <li>Anchor everything. Turn CanCollide off on leaves, grass tufts and small decoration.</li>
+      <li>Keep it light for phones: aim for under 1,500 parts and reuse the same tree and rock models.</li>
+      <li>Leave the north side open: no trees or tall props between the plaza and the balcony.</li>
+      <li>Do not change the arena or its spawn pads; the lobby is only added on top.</li>
+    </ul>
+  </section>
+</main>

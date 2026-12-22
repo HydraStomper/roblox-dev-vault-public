@@ -1,0 +1,128 @@
+--!strict
+-- HudUI: the Run HUD. Coins, gems, field bar (tap = find the nearest sheep), Shop and Index buttons, carry counter, tool hotbar.
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Store = require(Shared:WaitForChild("Store"))
+local IconMap = require(Shared:WaitForChild("IconMap"))
+local Kit = require(Shared:WaitForChild("UI"):WaitForChild("Kit"))
+local Fx = require(script.Parent.Fx)
+local BarnClient = require(script.Parent.BarnClient)
+
+local Hud = {}
+
+local player = Players.LocalPlayer
+local c: Frame
+local saleUntil = 0
+local SALE_ROLL = 1.1
+
+local function onCarry()
+	local n, max = player:GetAttribute("Carry") or 0, player:GetAttribute("CarryMax") or 10
+	local box = c:FindFirstChild("CarryBox") :: Frame
+	Kit.Set(box:FindFirstChild("ValueLabel"), n .. "/" .. max)
+	local full = n >= max
+	local bg = box:FindFirstChild("Background") :: Frame
+	bg.BackgroundColor3 = if full then Color3.fromRGB(255, 122, 0) else Color3.new(0, 0, 0)
+	bg.BackgroundTransparency = if full then 0.05 else 0.5
+	if full and not box:GetAttribute("Shaking") then
+		box:SetAttribute("Shaking", true)
+		task.spawn(function()
+			local base = box.Position
+			for i = 1, 8 do
+				box.Position = base + UDim2.fromScale(0.004 * (if i % 2 == 0 then 1 else -1), 0)
+				task.wait(0.04)
+			end
+			box.Position = base
+			task.wait(1.2)
+			box:SetAttribute("Shaking", false)
+		end)
+	end
+end
+
+local function onField()
+	local state = ReplicatedStorage:FindFirstChild("RunState")
+	if not state then return end
+	local p = state:GetAttribute("Pasture") or 1
+	local total = (Config.Pastures[p] :: any).count
+	local left = state:GetAttribute("Left" .. p) or total
+	local pb = c:FindFirstChild("FieldButton") :: any
+	Kit.Set(pb.Plaque.FieldLabel, "FIELD " .. p .. "/8")
+	local pct = math.clamp((total - left) / total, 0, 1)
+	Kit.Set(pb.ProgressBar.ValueLabel, (total - left) .. "/" .. total .. " sheep")
+	local track = pb.ProgressBar
+	TweenService:Create(track.Fill, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(pct, 0.012), 1) }):Play()
+end
+
+local SLOT_ITEMS = { [2] = "FluffBomb" }
+
+local function hotbar()
+	local run = Store.Run
+	local bar = c:FindFirstChild("Hotbar") :: any
+	local slot = player:GetAttribute("Slot") or 1
+	for i = 1, 2 do
+		local btn = bar:FindFirstChild("Slot" .. i .. "Button")
+		local has = i == 1 or (run.helpers and run.helpers[SLOT_ITEMS[i]] == true)
+		btn.Visible = has == true
+		if has then
+			btn.ItemIcon.Image = IconMap[if i == 1 then (run.tool or "RustyScissors") else SLOT_ITEMS[i]] or ""
+			local g = btn.Background:FindFirstChildOfClass("UIGradient")
+			local p = Kit.Pal[if slot == i then "orange" else "gray"]
+			if g then g.Color = ColorSequence.new(Color3.fromHex(p[1]), Color3.fromHex(p[2])) end
+		end
+	end
+end
+
+function Hud.Init() end
+
+function Hud.Start()
+	c = Kit.Canvas("RunHUD")
+	local gems, coins = c:FindFirstChild("GemBox"), c:FindFirstChild("CoinBox")
+	local function money()
+		local label = coins:FindFirstChild("ValueLabel")
+		local value = player:GetAttribute("Coins") or 0
+		if os.clock() < saleUntil then
+			-- a sale rolls slowly, its tick rising the whole way
+			Kit.Roll(label, value, SALE_ROLL, 12, function(k) Fx.Sound("UIHover", { pitch = 0.9 + k * 0.8 }) end)
+		else
+			Kit.Roll(label, value)
+		end
+	end
+	local function gemCount()
+		Kit.Roll(gems:FindFirstChild("ValueLabel"), player:GetAttribute("Gems") or 0)
+	end
+	Remotes.Get("SellFx").OnClientEvent:Connect(function() saleUntil = os.clock() + 0.5 end)
+	player:GetAttributeChangedSignal("Coins"):Connect(money)
+	player:GetAttributeChangedSignal("Gems"):Connect(gemCount)
+	player:GetAttributeChangedSignal("Carry"):Connect(onCarry)
+	player:GetAttributeChangedSignal("CarryMax"):Connect(onCarry)
+	player:GetAttributeChangedSignal("Slot"):Connect(hotbar)
+	Store.Changed:Connect(hotbar)
+	local state = ReplicatedStorage:WaitForChild("RunState")
+	state.AttributeChanged:Connect(onField)
+	onField()
+	onCarry()
+	money()
+	gemCount()
+	hotbar()
+	Kit.Press(c:FindFirstChild("FieldButton"), function() Remotes.Get("FindSheep"):FireServer() end)
+	Kit.Press(c:FindFirstChild("ShopButton"), function() Kit.Toggle("RobuxStore") end)
+	Kit.Press(c:FindFirstChild("IndexButton"), function() Kit.Toggle("Index") end)
+	Kit.Press(c:FindFirstChild("SettingsButton"), function() Kit.Toggle("Settings") end)
+	-- a window takes the top of the screen, and the Barn view takes all of it
+	Kit.Changed:Connect(function()
+		local open = Kit.AnyOpen()
+		c:FindFirstChild("FieldButton").Visible = not open
+		c:FindFirstChild("GoalPill").Visible = not open
+	end)
+	BarnClient.Changed:Connect(function(on) Kit.Gui("RunHUD").Enabled = not on end)
+	local bar = c:FindFirstChild("Hotbar") :: any
+	for i = 1, 2 do
+		Kit.Press(bar:FindFirstChild("Slot" .. i .. "Button"), function() Remotes.Get("Equip"):FireServer(i) end)
+	end
+end
+
+return Hud

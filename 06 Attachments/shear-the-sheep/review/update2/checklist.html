@@ -1,0 +1,139 @@
+<title>Shear Update 2 Checklist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one narrow column for a phone. Each row is a list number, a status stamp and what was really tested. */
+:root {
+  --bg: #eef3e6; --fg: #1f2a1c; --muted: #56644f; --line: #cdd8c2; --card: #f9fbf4;
+  --done: #1c7431; --part: #9a5b00; --no: #b3261e; --accent: #d85f00;
+  --display: "Fredoka", "Trebuchet MS", sans-serif; --body: "Nunito", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #141a12; --fg: #eaf0e3; --muted: #a7b49f; --line: #2f3a2b; --card: #1c2419; --done: #76dc91; --part: #f2b75c; --no: #ff8f85; --accent: #ffa557; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #141a12; --fg: #eaf0e3; --muted: #a7b49f; --line: #2f3a2b; --card: #1c2419; --done: #76dc91; --part: #f2b75c; --no: #ff8f85; --accent: #ffa557; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.page { max-width: 760px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px; }
+h1, h2 { font-family: var(--display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 8vw, 42px); }
+h2 { font-size: 23px; }
+p { margin: 0; }
+.lead { color: var(--muted); margin-top: 8px; max-width: 62ch; }
+.tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.tally div { background: var(--card); border: 1px solid var(--line); padding: 10px 12px; }
+.tally b { display: block; font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tally span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.tally .d b { color: var(--done); } .tally .p b { color: var(--part); } .tally .n b { color: var(--no); }
+section { display: grid; gap: 12px; min-width: 0; }
+.needs { display: grid; gap: 10px; margin: 0; padding-left: 22px; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 10px; padding-block: 13px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.num { font-family: var(--display); font-size: 20px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.top strong { font-weight: 800; font-size: 17px; }
+.stamp { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.done .stamp { color: var(--done); } .part .stamp { color: var(--part); } .no .stamp { color: var(--no); }
+.note { grid-column: 2; color: var(--muted); }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+figure { margin: 0; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 5px; font-weight: 600; }
+@media (max-width: 560px) { .shots { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<main class="page">
+  <header>
+    <h1>Shear the Sheep: Update 2 Checklist</h1>
+    <p class="lead">Tested in Roblox Studio with one player, on 6 November 2026. Nothing here is published yet. Partly means the part I could test works, and the note says what I could not test.</p>
+    <div class="tally">
+      <div class="d"><b>18</b><span>Done</span></div>
+      <div class="p"><b>7</b><span>Partly</span></div>
+      <div class="n"><b>2</b><span>Final tests not done</span></div>
+    </div>
+  </header>
+
+  <section>
+    <h2>Still needs you</h2>
+    <ol class="needs">
+      <li>Tell me to publish, or allow PC control when the prompt shows. The request for Roblox Studio was denied, so I could not open the Device Simulator or start a 2-player test.</li>
+      <li>After publishing, a 2-player run on live is the only way to test real teleports, saves and Past Runs.</li>
+      <li>Your Robux pass and product ids are still 0 in Config, so real purchases cannot work yet.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Admin panel (new)</h2>
+    <ol class="rows">
+      <li class="row done"><span class="num">+</span><div class="top"><strong>Crown button beside Settings</strong><span class="stamp">Done</span></div>
+        <p class="note">Works in the lobby and in a run. In a run: coins, gems, open next gate, jump between fields, shear a field, best gear, fast walk, weaken the Mega Ram, finish the run, next class, all cosmetics, all passes, replay tutorial, reset rewards. I pressed every button with real clicks except Kick, which needs a second player: it only refused on myself.</p></li>
+      <li class="row done"><span class="num">+</span><div class="top"><strong>Only your account</strong><span class="stamp">Done</span></div>
+        <p class="note">Set to your user id. With that id removed, the crown was gone and the server ignored every command. Panel runs never count for Fastest Clears.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Your 25 items</h2>
+    <ol class="rows">
+      <li class="row done"><span class="num">1</span><div class="top"><strong>Scale</strong><span class="stamp">Done</span></div><p class="note">Player and held tools are 1.3 times bigger in both places. Walking through a Barn door checked. Whether it feels right is your call on a phone.</p></li>
+      <li class="row done"><span class="num">2</span><div class="top"><strong>Compact lobby</strong><span class="stamp">Done</span></div><p class="note">Pads, stands and boards are all in view from spawn.</p></li>
+      <li class="row done"><span class="num">3</span><div class="top"><strong>Clipping and holes</strong><span class="stamp">Done</span></div><p class="note">Checked by script, not by hand. 26,962 ground points found a real hole in River Field, now closed: 0 left there on a tighter recheck. 1,804 edge points found no gaps. Trees cleared from Barns, and 4 lobby overlaps moved.</p></li>
+      <li class="row done"><span class="num">4</span><div class="top"><strong>Farmer removed</strong><span class="stamp">Done</span></div><p class="note">No Farmer left in the farm or assets. Shearing the Mega Ram bald opened Farm Complete in all three test endings.</p></li>
+      <li class="row done"><span class="num">5</span><div class="top"><strong>Field rename</strong><span class="stamp">Done</span></div><p class="note">No on-screen text says Pasture. FIELD 3/8 and BLOSSOM FIELD UNLOCKED style are in.</p></li>
+      <li class="row part"><span class="num">6</span><div class="top"><strong>Floating labels</strong><span class="stamp">Partly</span></div><p class="note">All there and fading by distance. Reading them on a real phone is not tested.</p></li>
+      <li class="row part"><span class="num">7</span><div class="top"><strong>Group reward</strong><span class="stamp">Partly</span></div><p class="note">Bug found: Roblox remembered the first "not in group" answer. Success, already claimed and not in group all show clear messages. Your real membership was read correctly. Not in group used a test switch, and joining mid-session needs a live test.</p></li>
+      <li class="row part"><span class="num">8</span><div class="top"><strong>New party flow</strong><span class="stamp">Partly</span></div><p class="note">Create Party, Past Runs, picking a run, Start and the 3 second solo countdown work. Real teleports cannot run in Studio. Parties of 2 to 4 are not tested.</p></li>
+      <li class="row done"><span class="num">9</span><div class="top"><strong>Classes only in the lobby</strong><span class="stamp">Done</span></div><p class="note">The window does not exist in a run.</p></li>
+      <li class="row done"><span class="num">10</span><div class="top"><strong>Clear class cards</strong><span class="stamp">Done</span></div><p class="note">Name, rarity, hat, odds and perks in plain words.</p></li>
+      <li class="row done"><span class="num">11</span><div class="top"><strong>New class stand</strong><span class="stamp">Done</span></div><p class="note">Smaller wheel on a pedestal, and it stands on the ground now.</p></li>
+      <li class="row part"><span class="num">12</span><div class="top"><strong>Rolling system</strong><span class="stamp">Partly</span></div><p class="note">13 spins tested: 100 Gems each, Gems only, replaces your class, store and use. The guaranteed Rare after 10 bad spins never came up. Make a Burger's staff room scene is not included.</p></li>
+      <li class="row done"><span class="num">13</span><div class="top"><strong>Wool never on the floor</strong><span class="stamp">Done</span></div><p class="note">Flies to the basket. Floor balls, magnet and vacuum are gone.</p></li>
+      <li class="row done"><span class="num">14</span><div class="top"><strong>Press anywhere to shear</strong><span class="stamp">Done</span></div><p class="note">Tested with a real held mouse press beside a sheep. Sheep go bald patch by patch.</p></li>
+      <li class="row done"><span class="num">15</span><div class="top"><strong>Sheep spread out</strong><span class="stamp">Done</span></div><p class="note">Spread over each field, each around its own home spot.</p></li>
+      <li class="row done"><span class="num">16</span><div class="top"><strong>Fields unlock with coins</strong><span class="stamp">Done</span></div><p class="note">Prices 60, 250, 800, 2,500, 7,000, 18,000, 45,000. All 7 paid through the real prompt. Too few coins shows how many you still need.</p></li>
+      <li class="row done"><span class="num">17</span><div class="top"><strong>Barn upgrades</strong><span class="stamp">Done</span></div><p class="note">In all 8 fields. View, zoom, buy and back tested on tools, baskets and upgrades. Locked items go dark with a lock, and buying out of order is refused. Wagons open from their board and spawned outside the door.</p></li>
+      <li class="row done"><span class="num">18</span><div class="top"><strong>Shop is Robux only</strong><span class="stamp">Done</span></div><p class="note">Passes and More tabs only. Real Robux purchases are still not tested.</p></li>
+      <li class="row part"><span class="num">19</span><div class="top"><strong>Index</strong><span class="stamp">Partly</span></div><p class="note">Sheep and Wool tabs work, with all 10 sheep and 12 mutations. I only looked at 2 of the 12 mutation effects.</p></li>
+      <li class="row part"><span class="num">20</span><div class="top"><strong>UI scale</strong><span class="stamp">Partly</span></div><p class="note">Run screens checked by script: 1,154 pieces use Scale, 658 strokes scale, 83 buttons are centred. The Device Simulator test on phone, tablet and PC is not done.</p></li>
+      <li class="row done"><span class="num">21</span><div class="top"><strong>Notifications</strong><span class="stamp">Done</span></div><p class="note">Up to 3 stack and hide on their own. My test found rows landing on open windows, so now only one shows, above the window.</p></li>
+      <li class="row done"><span class="num">22</span><div class="top"><strong>New UI from your icons</strong><span class="stamp">Done</span></div><p class="note">Icons come from your set. As agreed, I sent the frames and kept working. Figma has not been updated.</p></li>
+      <li class="row done"><span class="num">23</span><div class="top"><strong>Selling feels cooler</strong><span class="stamp">Done</span></div><p class="note">Press squish and shake, fluff burst, coin fountain, rolling counter with rising pitch, and BIG SALE for big loads.</p></li>
+      <li class="row part"><span class="num">24</span><div class="top"><strong>Tutorial</strong><span class="stamp">Partly</span></div><p class="note">Shear, sell, Barn, buy, gate all guided and tested. The Skip button works when pressed, but showing it on a later run needs real saves.</p></li>
+      <li class="row done"><span class="num">25</span><div class="top"><strong>Faster start</strong><span class="stamp">Done</span></div><p class="note">First coin in 9.2 seconds following the tutorial. About 30 seconds if you fill the whole basket first.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Final tests</h2>
+    <ol class="rows">
+      <li class="row done"><span class="num">A</span><div class="top"><strong>Full solo run</strong><span class="stamp">Done</span></div><p class="note">A test bot played real time with real shearing, selling and gates: 231 sheep, 56.9 minutes, Farm Complete, 0 errors. It lost a lot of that time stuck, so it is not a kid's time. I pulled it out of the way 3 times. It bought through the game's buy message, not the Barn card.</p></li>
+      <li class="row no"><span class="num">B</span><div class="top"><strong>2-player party run</strong><span class="stamp">Not done</span></div><p class="note">Needs PC control in Studio or two accounts on live.</p></li>
+      <li class="row no"><span class="num">C</span><div class="top"><strong>Phone in Device Simulator</strong><span class="stamp">Not done</span></div><p class="note">Needs PC control. Frame rate on a low-end phone is also not measured.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Added beyond the list</h2>
+    <p>If a field runs out of sheep before you can pay its gate, the wool grows back after 8 seconds. Without this, a kid who spent their coins could get stuck. Tested and working. You can change this if you want.</p>
+  </section>
+
+  <section>
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <figure><img src="img/01_lobby.jpg" alt="The compact lobby seen from spawn" loading="lazy"><figcaption>Lobby</figcaption></figure>
+      <figure><img src="img/02_party_create.jpg" alt="Create Party window" loading="lazy"><figcaption>Create Party</figcaption></figure>
+      <figure><img src="img/03_party_past_runs.jpg" alt="Past Runs list" loading="lazy"><figcaption>Past Runs</figcaption></figure>
+      <figure><img src="img/16_admin_panel_lobby.jpg" alt="Lobby with the class stand on the right behind the admin panel" loading="lazy"><figcaption>Class stand on the right, admin panel in the lobby</figcaption></figure>
+      <figure><img src="img/05_classes.jpg" alt="Classes window" loading="lazy"><figcaption>Class cards</figcaption></figure>
+      <figure><img src="img/06_class_roll_result.jpg" alt="Class roll landing on Master Shearer" loading="lazy"><figcaption>Roll result</figcaption></figure>
+      <figure><img src="img/07_barn_inside.jpg" alt="Inside the Barn with locked items dark" loading="lazy"><figcaption>Inside the Barn</figcaption></figure>
+      <figure><img src="img/08_barn_view_zoom.jpg" alt="Barn zoom on the Steel Shears with a buy card" loading="lazy"><figcaption>Barn view zoom</figcaption></figure>
+      <figure><img src="img/10_field_gate_price.jpg" alt="Field with a gate price label" loading="lazy"><figcaption>Field gate price, sheep spread out</figcaption></figure>
+      <figure><img src="img/11_field_unlocked.jpg" alt="Clover Field unlocked banner" loading="lazy"><figcaption>Field unlock</figcaption></figure>
+      <figure><img src="img/12_notifications.jpg" alt="Two notifications stacked" loading="lazy"><figcaption>Notifications</figcaption></figure>
+      <figure><img src="img/18_big_sale.jpg" alt="Big sale with a coin fountain" loading="lazy"><figcaption>Big sale</figcaption></figure>
+      <figure><img src="img/15_admin_panel_run.jpg" alt="Admin panel in a run" loading="lazy"><figcaption>Admin panel in a run</figcaption></figure>
+      <figure><img src="img/17_farm_complete.jpg" alt="Farm Complete screen" loading="lazy"><figcaption>Farm Complete</figcaption></figure>
+    </div>
+  </section>
+</main>

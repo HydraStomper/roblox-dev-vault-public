@@ -1,0 +1,366 @@
+--!strict
+-- BarnClient: the Barn in every field. Tools hang on the back wall, baskets sit on the shelf, upgrades are plaques on the wall. Each has a View prompt.
+-- View eases the camera in with a small overshoot, the item turns and glows, and a card shows name, stats, price, Buy and Back.
+-- Each player sees their own locks and checks. The Wagon board opens the wagon window. The server still checks every purchase.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
+local CollectionService = game:GetService("CollectionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Store = require(Shared:WaitForChild("Store"))
+local IconMap = require(Shared:WaitForChild("IconMap"))
+local Kit = require(Shared:WaitForChild("UI"):WaitForChild("Kit"))
+local Fx = require(script.Parent.Fx)
+
+local Barn = {}
+
+local player = Players.LocalPlayer
+local ZOOM_IN = 0.62
+local ZOOM_OUT = 0.42
+local VIEW_FOV = 42
+local DIM = Color3.fromRGB(46, 46, 54)
+
+local viewing: any = nil      -- the item in the card
+local camBack: CFrame? = nil
+local fovBack = 70
+local spinT = 0
+local glow: Highlight? = nil
+
+Barn.Changed = require(Shared:WaitForChild("Signal")).new() -- the view opened or closed
+
+function Barn.Viewing(): any
+	return viewing
+end
+
+-- ---- what an item is to this player right now: "owned", "equipped", "next" or "locked", and what stands in its way
+local function upgradeDef(id: string): any
+	for _, u in Config.Upgrades do
+		if u.id == id then return u end
+	end
+	return nil
+end
+
+local function stateOf(kind: string, id: string): (string, number?, string?)
+	local run = Store.Run
+	if kind == "tool" then
+		local i, cur = Config.ToolIndex[id], Config.ToolIndex[run.tool or "RustyScissors"] or 1
+		if i < cur then return "owned" end
+		if i == cur then return "equipped" end
+		if i == cur + 1 then return "next", Config.Tools[i].cost end
+		return "locked", nil, Config.Tools[i - 1].name
+	elseif kind == "carrier" then
+		local i, cur = Config.CarrierIndex[id], Config.CarrierIndex[run.carrier or "Hands"] or 1
+		if i < cur then return "owned" end
+		if i == cur then return "equipped" end
+		if i == cur + 1 then return "next", Config.Carriers[i].cost end
+		return "locked", nil, Config.Carriers[i - 1].name
+	elseif kind == "helper" then
+		if run.helpers and run.helpers[id] then return "owned" end
+		return "next", Config.Helpers[id].cost
+	end
+	local u = upgradeDef(id)
+	local level = (run.upgrades and run.upgrades[id]) or 0
+	if level >= u.levels then return "owned" end
+	return "next", Config.UpgradeCost(u, level + 1)
+end
+
+local function defOf(kind: string, id: string): any
+	if kind == "tool" then return Config.Tools[Config.ToolIndex[id]] end
+	if kind == "carrier" then return Config.Carriers[Config.CarrierIndex[id]] end
+	if kind == "helper" then return Config.Helpers[id] end
+	return upgradeDef(id)
+end
+
+-- ---- the wall: dim what is locked, and put a lock or a check over each item
+local function paintItem(model: Model)
+	local kind, id = model:GetAttribute("Kind") :: string, model:GetAttribute("Id") :: string
+	if not kind or not id then return end
+	local state = stateOf(kind, id)
+	local dim = state == "locked"
+	for _, p in model:GetDescendants() do
+		if p:IsA("MeshPart") then
+			local tex = p:GetAttribute("Tex")
+			if tex == nil and p.TextureID ~= "" then
+				p:SetAttribute("Tex", p.TextureID)
+				tex = p.TextureID
+			end
+			p.TextureID = if dim then "" else (tex or p.TextureID)
+			p.Color = if dim then DIM else Color3.new(1, 1, 1)
+		end
+	end
+	local spot = model:FindFirstChild("ViewSpot") :: BasePart?
+	local badge = spot and spot:FindFirstChild("StateBadge") :: BillboardGui?
+	if spot and not badge then
+		local g = Instance.new("BillboardGui")
+		g.Name = "StateBadge"
+		g.Size = UDim2.fromScale(2.4, 2.4)
+		g.StudsOffset = Vector3.new(1.6, 1.6, 0)
+		g.LightInfluence = 0
+		g.Parent = spot
+		local i = Instance.new("ImageLabel")
+		i.Name = "Icon"
+		i.BackgroundTransparency = 1
+		i.Size = UDim2.fromScale(1, 1)
+		i.Parent = g
+		badge = g
+	end
+	if badge then
+		local icon = badge:FindFirstChild("Icon") :: ImageLabel
+		local show = state == "locked" or state == "owned" or state == "equipped"
+		badge.Enabled = show and viewing == nil
+		icon.Image = IconMap[if state == "locked" then "Lock" else "Checkmark"] or ""
+	end
+end
+
+local function paintAll()
+	for _, m in CollectionService:GetTagged("BarnItem") do paintItem(m :: Model) end
+end
+
+-- ---- the card
+local function row(card: any, i: number, icon: string?, text: string?)
+	local r = card:FindFirstChild("Stat" .. i)
+	r.Visible = text ~= nil
+	if text and icon then
+		r.Icon.Image = IconMap[icon] or ""
+		Kit.Set(r.Label, text)
+	end
+end
+
+local function drawCard()
+	if not viewing then return end
+	local w = (Kit.Canvas("BarnCard") :: any).Window
+	local kind, id = viewing.kind, viewing.id
+	local def = defOf(kind, id)
+	Kit.Set(w.TitleBar.TitleLabel, def.name)
+	Kit.Set(w.CoinBox.ValueLabel, Kit.Num(player:GetAttribute("Coins") or 0))
+	local pips = w.LevelPips
+	pips.Visible = kind == "upgrade"
+	if kind == "tool" then
+		row(w, 1, "Strength", "Power " .. def.power)
+		row(w, 2, "Bolt", def.snips .. " snips a second")
+		row(w, 3, if def.radius > 0 then "Move" else nil, if def.radius > 0 then "Wide cut" else nil)
+	elseif kind == "carrier" then
+		row(w, 1, "Backpack", "Holds " .. def.capacity .. " wool")
+		row(w, 2)
+		row(w, 3)
+	elseif kind == "helper" then
+		row(w, 1, "Bomb", "Pops " .. math.floor(def.pop * 100) .. "% of the wool")
+		row(w, 2, "Clock", "Ready every " .. def.cooldown .. " seconds")
+		row(w, 3)
+	else
+		local level = (Store.Run.upgrades and Store.Run.upgrades[id]) or 0
+		row(w, 1, def.icon, def.text)
+		row(w, 2, "Star", "Level " .. level .. " of " .. def.levels)
+		row(w, 3)
+		for i = 1, 8 do
+			local pip = pips:FindFirstChild("Pip" .. i)
+			pip.Visible = i <= def.levels
+			pip.BackgroundColor3 = if i <= level then Color3.fromRGB(255, 180, 0) else Color3.fromRGB(10, 10, 12)
+		end
+	end
+	local state, price, needs = stateOf(kind, id)
+	local coins = (player:GetAttribute("Coins") or 0) :: number
+	if state == "locked" then
+		Kit.Restyle(w.BuyButton, "gray", "BUY " .. string.upper(needs or "") .. " FIRST")
+	elseif state == "owned" then
+		Kit.Restyle(w.BuyButton, "gray", if kind == "upgrade" then "MAX" else "OWNED")
+	elseif state == "equipped" then
+		Kit.Restyle(w.BuyButton, "gray", "EQUIPPED")
+	else
+		Kit.Restyle(w.BuyButton, if coins >= (price or 0) then "green" else "red", Kit.Num(price or 0), "Coin")
+	end
+end
+
+-- ---- the view: a camera that eases in with a little overshoot
+-- The player stands still while the card is up: the root is held on this client only, and a phone's thumbstick goes away.
+-- The camera may end up where the player stands, so their own character steps out of the picture too.
+local function setControls(on: boolean)
+	local char = player.Character
+	local r = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if r then r.Anchored = not on end
+	GuiService.TouchControlsEnabled = on
+	for _, d in if char then char:GetDescendants() else {} do
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = if on then 0 else 1 end
+	end
+end
+
+local function open(model: Model)
+	if viewing then return end
+	local spot = model:FindFirstChild("ViewSpot") :: BasePart
+	local kind, id = model:GetAttribute("Kind") :: string, model:GetAttribute("Id") :: string
+	local face = model:GetAttribute("Face") :: Vector3
+	local dist = (model:GetAttribute("ViewDist") or 7) :: number
+	local cam = workspace.CurrentCamera
+	local base = model:GetPivot()
+	viewing = { kind = kind, id = id, model = model, base = base }
+	Barn.Changed:Fire(true)
+	setControls(false)
+	camBack, fovBack = cam.CFrame, cam.FieldOfView
+	cam.CameraType = Enum.CameraType.Scriptable
+	-- the item sits left of the middle, because the card is on the right
+	local right = (-face):Cross(Vector3.yAxis).Unit
+	local aim = spot.Position + right * dist * 0.2
+	local goal = CFrame.lookAt(spot.Position + face * dist + right * dist * 0.2 + Vector3.new(0, 0.6, 0), aim)
+	local info = TweenInfo.new(ZOOM_IN, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0)
+	TweenService:Create(cam, info, { CFrame = goal }):Play()
+	TweenService:Create(cam, TweenInfo.new(ZOOM_IN, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = VIEW_FOV }):Play()
+	Fx.Sound("UIOpen")
+	local h = Instance.new("Highlight")
+	h.FillColor = Color3.fromRGB(255, 240, 180)
+	h.FillTransparency = 0.82
+	h.OutlineColor = Color3.fromRGB(255, 214, 80)
+	h.OutlineTransparency = 0.1
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Adornee = model
+	h.Parent = model
+	glow = h
+	spinT = 0
+	paintAll()
+	task.delay(ZOOM_IN * 0.5, function()
+		if viewing then
+			drawCard()
+			Kit.Open("BarnCard")
+		end
+	end)
+end
+
+local function close()
+	if not viewing then return end
+	local v = viewing
+	viewing = nil
+	if glow then
+		glow:Destroy()
+		glow = nil
+	end
+	v.model:PivotTo(v.base)
+	Kit.Close("BarnCard")
+	local cam = workspace.CurrentCamera
+	Fx.Sound("UIClose")
+	if camBack then
+		local tw = TweenService:Create(cam, TweenInfo.new(ZOOM_OUT, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { CFrame = camBack, FieldOfView = fovBack })
+		tw:Play()
+		tw.Completed:Once(function()
+			if viewing == nil then
+				cam.CameraType = Enum.CameraType.Custom
+				local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+				if hum then cam.CameraSubject = hum end
+				setControls(true)
+			end
+		end)
+	end
+	Barn.Changed:Fire(false)
+	paintAll()
+end
+
+-- the item turns gently while it is in the card
+local function step(dt: number)
+	if not viewing then return end
+	local char = player.Character
+	for _, d in if char then char:GetDescendants() else {} do
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = 1 end
+	end
+	spinT += dt
+	local m = viewing.model :: Model
+	m:PivotTo(viewing.base * CFrame.Angles(0, math.sin(spinT * 1.5) * 0.45, 0) * CFrame.new(0, math.sin(spinT * 2.1) * 0.08, 0))
+end
+
+local function buy()
+	if not viewing then return end
+	local state, price = stateOf(viewing.kind, viewing.id)
+	if state ~= "next" then
+		Fx.Sound("Error")
+		return
+	end
+	if ((player:GetAttribute("Coins") or 0) :: number) < (price or 0) then
+		Fx.Sound("Error")
+		local w = (Kit.Canvas("BarnCard") :: any).Window
+		Kit.Pop(w.CoinBox, 1.15)
+		return
+	end
+	Remotes.Get("Buy"):FireServer(viewing.kind, viewing.id)
+end
+
+-- ---- wagons: their own window, opened from the board on the wall
+local function wagonOwned(w: any): boolean
+	if w.cur == "coin" then return Store.Run.wagons ~= nil and Store.Run.wagons[w.id] == true end
+	if w.cur == "gem" then return Store.Profile.wagons ~= nil and Store.Profile.wagons[w.id] == true end
+	return Store.Profile.passes ~= nil and Store.Profile.passes.CloudBlimp == true
+end
+
+local function drawWagons()
+	local c = Kit.Canvas("WagonBarn") :: any
+	local box = c.Window.TitleBar:FindFirstChild("CoinBox")
+	if box then Kit.Set(box.ValueLabel, Kit.Num(player:GetAttribute("Coins") or 0)) end
+	for _, w in Config.Wagons do
+		local card = c.Window:FindFirstChild("Card_" .. string.gsub(w.name, "[^%w]", ""))
+		if card then
+			if wagonOwned(w) then
+				Kit.Restyle(card.BuyButton, "green", "SPAWN")
+			else
+				Kit.Restyle(card.BuyButton, if w.cur == "gem" then "purple" elseif w.cur == "robux" then "magenta" else "green", Kit.Num(w.price), if w.cur == "gem" then "Gem" elseif w.cur == "robux" then "Robux" else "Coin")
+			end
+		end
+	end
+end
+
+local function redraw()
+	if viewing then drawCard() end
+	if Kit.IsOpen("WagonBarn") then drawWagons() end
+	paintAll()
+end
+
+function Barn.Init() end
+
+function Barn.Start()
+	Kit.Closer("WagonBarn")
+	local w = (Kit.Canvas("BarnCard") :: any).Window
+	Kit.Press(w.BuyButton, buy)
+	Kit.Press(w.BackButton, close)
+	local wagons = (Kit.Canvas("WagonBarn") :: any).Window
+	for _, wg in Config.Wagons do
+		local card = wagons:FindFirstChild("Card_" .. string.gsub(wg.name, "[^%w]", ""))
+		if card then
+			Kit.Press(card.BuyButton, function()
+				if wagonOwned(wg) then
+					Remotes.Get("SpawnWagon"):FireServer(wg.id)
+					Kit.Close("WagonBarn")
+				elseif wg.cur == "robux" then
+					Remotes.Get("PromptBuy"):FireServer("pass", "CloudBlimp")
+				else
+					Remotes.Get("Buy"):FireServer("wagon", wg.id)
+				end
+			end)
+		end
+	end
+	for _, m in CollectionService:GetTagged("BarnItem") do paintItem(m :: Model) end
+	CollectionService:GetInstanceAddedSignal("BarnItem"):Connect(function(m) paintItem(m :: Model) end)
+	Kit.Opened:Connect(function(n) if n == "WagonBarn" then drawWagons() end end)
+	Store.Changed:Connect(redraw)
+	player:GetAttributeChangedSignal("Coins"):Connect(redraw)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt)
+		if prompt.Name == "ViewPrompt" then
+			local spot = prompt.Parent
+			local model = spot and spot.Parent
+			if model and model:IsA("Model") then open(model) end
+		elseif prompt.Name == "WagonPrompt" then
+			Kit.Open("WagonBarn")
+		end
+	end)
+	Remotes.Get("Spent").OnClientEvent:Connect(function(kind)
+		if viewing and kind ~= "bomb" and kind ~= "spawn" then
+			local at = (viewing.model :: Model):GetPivot().Position
+			Fx.Emit("Confetti", at, 30)
+			Fx.Emit("Star", at, 14)
+			Kit.Pop((Kit.Canvas("BarnCard") :: any).Window.BuyButton, 1.12)
+		end
+	end)
+	RunService.RenderStepped:Connect(step)
+end
+
+return Barn

@@ -1,0 +1,123 @@
+--!strict
+-- WagonClient: drives a wagon the local player sits in. WASD or the thumbstick arrive through the VehicleSeat. The driver owns the physics.
+-- Also spins every wagon's wheels and grows the wool mound as the load rises.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local WagonClient = {}
+
+local player = Players.LocalPlayer
+local rayParams = RaycastParams.new()
+local mounds: { [Model]: BasePart } = {}
+local yaw = 0
+local sitting: Model? = nil
+local spin: { [Model]: number } = {}
+
+local function driving(): (Model?, VehicleSeat?)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	if seat and seat:IsA("VehicleSeat") and seat.Parent and seat.Parent:GetAttribute("Wagon") then
+		return seat.Parent :: Model, seat
+	end
+	return nil, nil
+end
+
+local function drive(dt: number)
+	local model, seat = driving()
+	if not model or not seat then
+		sitting = nil
+		return
+	end
+	local ch = model:FindFirstChild("Chassis") :: BasePart
+	if sitting ~= model then
+		sitting = model
+		local look = ch.CFrame.LookVector
+		yaw = math.atan2(-look.X, -look.Z)
+	end
+	local move = ch:FindFirstChild("Move") :: LinearVelocity
+	local turn = ch:FindFirstChild("Turn") :: AlignOrientation
+	local speed = model:GetAttribute("Speed") :: number
+	local throttle = seat.ThrottleFloat
+	if throttle ~= 0 or seat.SteerFloat ~= 0 then
+		yaw -= seat.SteerFloat * dt * 1.9 * (if throttle < 0 then -1 else 1)
+	end
+	local cf = CFrame.Angles(0, yaw, 0)
+	local dir = cf.LookVector
+	turn.CFrame = cf
+	local v = dir * throttle * speed * (if throttle < 0 then 0.5 else 1)
+	if model:GetAttribute("Flies") then
+		local hit = workspace:Raycast(ch.Position, Vector3.new(0, -200, 0), rayParams)
+		local want = (if hit then hit.Position.Y else ch.Position.Y) + 8
+		move.VectorVelocity = Vector3.new(v.X, math.clamp((want - ch.Position.Y) * 3, -14, 14), v.Z)
+	else
+		move.PlaneVelocity = Vector2.new(v.X, v.Z)
+	end
+end
+
+local function showLoad(model: Model)
+	local load = (model:GetAttribute("Load") or 0) :: number
+	local cap = (model:GetAttribute("Capacity") or 1) :: number
+	local m = mounds[model]
+	if not m then
+		local src = (ReplicatedStorage.Assets.Wool:FindFirstChild("WagonMound") :: Model):FindFirstChild("WagonMound") :: BasePart
+		m = src:Clone()
+		m.Anchored = false
+		m.CanCollide = false
+		m.Massless = true
+		m:SetAttribute("Base", m.Size)
+		local at = (model:FindFirstChild("Root") :: BasePart):FindFirstChild("Wool") :: Attachment?
+		local ch = model:FindFirstChild("Chassis") :: BasePart
+		m.CFrame = CFrame.new(if at then at.WorldPosition else ch.Position + Vector3.new(0, 2, 0))
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = ch, m
+		w.Parent = m
+		m.Parent = model
+		mounds[model] = m
+	end
+	local k = load / cap
+	m.Transparency = if load == 0 then 1 else 0
+	m.Size = (m:GetAttribute("Base") :: Vector3) * (0.4 + 0.6 * k)
+end
+
+local function wheels(dt: number)
+	local f = workspace:FindFirstChild("Wagons")
+	if not f then return end
+	for _, model in f:GetChildren() do
+		local ch = model:FindFirstChild("Chassis") :: BasePart?
+		if ch then
+			local v = ch.AssemblyLinearVelocity
+			local a = (spin[model] or 0) + Vector3.new(v.X, 0, v.Z).Magnitude * dt * 0.8
+			spin[model] = a
+			for _, j in ch:GetChildren() do
+				if j:IsA("Motor6D") then j.Transform = CFrame.Angles(-a, 0, 0) end
+			end
+		end
+	end
+end
+
+function WagonClient.Init()
+	rayParams.FilterType = Enum.RaycastFilterType.Include
+	rayParams.FilterDescendantsInstances = { workspace:WaitForChild("Farm"):WaitForChild("Ground") }
+end
+
+function WagonClient.Start()
+	RunService.Heartbeat:Connect(drive)
+	RunService.PreSimulation:Connect(wheels)
+	local function watch(model: Instance)
+		if not model:IsA("Model") then return end
+		model:GetAttributeChangedSignal("Load"):Connect(function() showLoad(model) end)
+		task.defer(showLoad, model)
+	end
+	local f = workspace:WaitForChild("Wagons", 1000000)
+	if f then
+		for _, m in f:GetChildren() do watch(m) end
+		f.ChildAdded:Connect(watch)
+	end
+end
+
+function WagonClient.SetYaw(y: number)
+	yaw = y
+end
+
+return WagonClient

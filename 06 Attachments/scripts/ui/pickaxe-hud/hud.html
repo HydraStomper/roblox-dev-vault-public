@@ -1,0 +1,113 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* +1 Pickaxe Swing for Treasure: HUD mockup. Art = AI-painted pieces in art/ (owner picked them 2026-11-01). */
+  html, body { margin: 0; background: #111; }
+  .screen { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: 'Fredoka', sans-serif; font-weight: 700; }
+  .abs { position: absolute; }
+  .t { color: #fff; -webkit-text-stroke: 8px #140d1e; paint-order: stroke fill; text-shadow: 0 4px 0 #140d1e; white-space: nowrap; line-height: 1; }
+  .bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+  .side { width: 128px; height: 128px; }
+  .side .icon { position: absolute; left: 16px; top: 6px; width: 96px; height: 96px; object-fit: contain; }
+  .side > .t { position: absolute; left: -10px; right: -10px; bottom: -10px; text-align: center; font-size: 30px; }
+  .badge { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #140d1e; box-sizing: border-box;
+           background: radial-gradient(circle at 35% 30%, #ff7a7a, #e0192b 60%, #a00d1a); box-shadow: 0 3px 0 #140d1e;
+           display: flex; align-items: center; justify-content: center; }
+  .badge .t { font-size: 30px; -webkit-text-stroke: 6px #140d1e; text-shadow: none; }
+
+  /* top bar v5 (like the owner's reference): one see-through slot along the whole frame, no side boxes; the track
+     (dark rock) and fill (light stone) sit behind it. Slot in the 1120x203 frame: x 119, y 100, 880 x 56.
+     Fill width = progress (543/1.1K ~ 50%). */
+  #BarTrack { left: 115px; top: 96px; width: 889px; height: 63px; overflow: hidden; }
+  #BarEmpty { left: -11px; top: 0; width: 900px; height: 64px; }
+  #BarFill { left: 0; top: 0; width: 50%; height: 63px; overflow: hidden; }
+  #FillEdge { right: 0; top: 0; width: 3px; height: 100%; background: rgba(20,13,30,0.7); }
+  #BarFill img { position: absolute; left: 0; top: 0; width: 900px; height: 64px; }
+
+  .offer { width: 250px; height: 119px; }
+  .price { display: flex; align-items: center; gap: 6px; }
+  .green { color: #7dff4f; }
+</style></head>
+<body>
+<section class="screen" id="PickaxeHUD">
+  <img id="PreviewBackdrop" class="abs" src="assets/backdrop.jpg" style="left:0;top:0;width:1920px;height:1080px">
+
+  <!-- ===== TOP: level bar ===== -->
+  <div id="LevelBar" class="abs" style="left:400px;top:0;width:1120px;height:205px">
+    <div id="BarTrack" class="abs">
+      <img id="BarEmpty" class="abs" src="art/topbar_empty.png">
+      <div id="BarFill" class="abs"><img src="art/topbar_fill.png"><div id="FillEdge" class="abs"></div></div>
+    </div>
+    <img id="BarFrame" class="abs" src="art/topbar_frame.png" style="left:0;top:0;width:1120px;height:203px">
+    <div id="LevelLabel" class="abs t" style="left:134px;top:104px;font-size:42px">Level 12</div>
+    <div id="ProgressLabel" class="abs t" style="right:137px;top:107px;font-size:37px">543/1.1K</div>
+    <div id="TotalLabel" class="abs t" style="left:0;width:1120px;top:14px;text-align:center;font-size:46px">Total Swings: 3.1K</div>
+    <div id="RebirthLabel" class="abs t" style="right:140px;top:52px;font-size:28px;color:#f07dff;-webkit-text-stroke-width:7px">Rebirth: +0%</div>
+  </div>
+
+  <!-- ===== goal banner ===== -->
+  <div id="GoalBanner" class="abs" style="left:360px;top:196px;width:1200px;height:68px;background:linear-gradient(90deg,rgba(20,13,30,0),rgba(20,13,30,0.6) 18%,rgba(20,13,30,0.6) 82%,rgba(20,13,30,0))">
+    <div id="GoalLabel" class="abs t" style="left:0;width:1200px;top:8px;text-align:center;font-size:52px">Break Layer 1 for a Win!</div>
+  </div>
+
+  <!-- ===== LEFT: wins + buttons ===== -->
+  <img id="DecoClusterLeft" class="abs" src="art/cluster_purple.png" style="left:-56px;top:446px;width:150px;height:175px;transform:rotate(-24deg)">
+  <img id="DecoClusterLeft2" class="abs" src="art/cluster_blue.png" style="left:262px;top:796px;width:132px;height:154px;transform:rotate(24deg)">
+
+  <!-- stats: wins, rebirths, bag (team request 2026-11-02) -->
+  <div id="Wins" class="abs" style="left:36px;top:146px;width:300px;height:108px">
+    <img id="TrophyIcon" class="abs" src="art/trophy.png" style="left:0;top:0;width:104px;height:107px">
+    <img id="WinsPlus" class="abs" src="art/plus.png" style="left:66px;top:60px;width:46px;height:48px">
+    <div id="WinsLabel" class="abs t" style="left:120px;top:20px;font-size:68px">0</div>
+  </div>
+  <div id="RebirthsStat" class="abs" style="left:36px;top:262px;width:300px;height:104px">
+    <img id="RebirthsIcon" class="abs" src="art/rebirth.png" style="left:6px;top:0;width:92px;height:104px">
+    <div id="RebirthsLabel" class="abs t" style="left:120px;top:20px;font-size:68px">0</div>
+  </div>
+  <div id="BagStat" class="abs" style="left:36px;top:374px;width:300px;height:104px">
+    <img id="BagIcon" class="abs" src="art/bag.png" style="left:0;top:0;width:104px;height:104px">
+    <div id="BagLabel" class="abs t" style="left:120px;top:26px;font-size:56px">12/50</div>
+  </div>
+
+  <div id="ShopButton" class="abs side" style="left:44px;top:492px"><img class="bg" src="art/btn_gold.png"><img class="icon" src="art/shop.png"><div class="t">Shop</div></div>
+  <div id="RebirthButton" class="abs side" style="left:186px;top:492px"><img class="bg" src="art/btn_purple.png"><img class="icon" src="art/rebirth.png"><div class="t">Rebirth</div></div>
+  <div id="AurasButton" class="abs side" style="left:44px;top:634px"><img class="bg" src="art/btn_purple.png"><img class="icon" src="art/aura.png"><div class="t">Auras</div></div>
+  <div id="TrailsButton" class="abs side" style="left:186px;top:634px"><img class="bg" src="art/btn_blue.png"><img class="icon" src="art/trail.png"><div class="t">Trails</div></div>
+  <div id="ClaimButton" class="abs side" style="left:44px;top:776px"><img class="bg" src="art/btn_blue.png"><img class="icon" src="art/gift.png"><div class="t">CLAIM!</div>
+    <div class="abs badge" style="right:-20px;top:-8px"><div class="t">!</div></div></div>
+  <div id="QuestsButton" class="abs side" style="left:186px;top:776px"><img class="bg" src="art/btn_purple.png"><img class="icon" src="art/scroll.png"><div class="t">Quests</div></div>
+
+  <div id="FriendBoost" class="abs" style="left:48px;top:986px;display:flex;align-items:center;gap:12px">
+    <div id="FriendBoostLabel" class="t" style="font-size:44px">Friend Boost: +0%</div>
+    <img id="FriendBoostPlus" src="art/plus.png" style="width:54px;height:56px">
+  </div>
+
+  <!-- ===== RIGHT: offers ===== -->
+  <img id="DecoClusterRight" class="abs" src="art/cluster_blue.png" style="left:1800px;top:196px;width:140px;height:163px;transform:rotate(22deg)">
+  <img id="DecoClusterRight2" class="abs" src="art/cluster_purple.png" style="left:1500px;top:676px;width:110px;height:128px;transform:rotate(-26deg)">
+  <div id="StarterPack" class="abs" style="left:1620px;top:156px;width:250px;height:250px">
+    <div class="abs t" style="left:0;width:250px;top:0;text-align:center;font-size:40px">Starter Pack</div>
+    <img id="StarterPackIcon" class="abs" src="art/chest.png" style="left:52px;top:44px;width:146px;height:146px">
+    <div id="StarterPackPrice" class="abs price" style="left:74px;top:192px">
+      <img src="art/coin.png" style="width:44px;height:50px"><div class="t green" style="font-size:46px">32</div></div>
+  </div>
+
+  <div id="DoubleSwingsOffer" class="abs offer" style="left:1616px;top:424px">
+    <img class="bg" src="art/offer_rainbow.png">
+    <img class="abs" src="art/power.png" style="left:-30px;top:6px;width:98px;height:104px">
+    <div class="abs t" style="left:62px;top:38px;font-size:40px">2x Swings</div>
+  </div>
+  <div id="DoubleSwingsPrice" class="abs price" style="left:1652px;top:550px">
+    <div class="t green" style="font-size:34px">ONLY</div><img src="art/coin.png" style="width:36px;height:41px"><div class="t green" style="font-size:34px">5</div></div>
+
+  <div id="DoubleWinsOffer" class="abs offer" style="left:1616px;top:610px">
+    <img class="bg" src="art/offer_gold.png">
+    <img class="abs" src="art/trophy.png" style="left:-30px;top:6px;width:100px;height:103px">
+    <div class="abs t" style="left:74px;top:36px;font-size:46px">x2 Wins</div>
+  </div>
+  <div id="DoubleWinsPrice" class="abs price" style="left:1642px;top:736px">
+    <div class="t green" style="font-size:34px">ONLY</div><img src="art/coin.png" style="width:36px;height:41px"><div class="t green" style="font-size:34px">80</div></div>
+</section>
+</body></html>
